@@ -6,9 +6,9 @@ import {
   updateCategory,
   deleteCategory,
   countListingsInCategory,
+  categoryCollection,
 } from "./model.js";
 import { httpError, isValidId, cleanString } from "../../utils/helpers.js";
-import { categoryCollection } from "./model.js";
 
 export async function getCategories(req, res) {
   const categories = await listCategories(true);

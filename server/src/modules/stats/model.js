@@ -1,4 +1,4 @@
-import { ObjectId } from "mongodb";
+﻿import { ObjectId } from "mongodb";
 import { getDB } from "../../config/db.js";
 
 export async function getAdminStats() {
@@ -305,5 +305,33 @@ export async function getSellerStats(sellerId) {
     recentOrders: orderFacet?.recentOrders || [],
     avgRating: reviewStats?.avgRating || 0,
     totalReviews: reviewStats?.totalReviews || 0,
+  };
+}
+
+export async function getPublicStats() {
+  const db = getDB();
+  const [listingRows, sellerCount, categoryCount, reviewResult, deliveredCount] = await Promise.all([
+    db
+      .collection("listings")
+      .aggregate([
+        { $match: { status: { $in: ["approved", "active"] } } },
+        { $count: "count" },
+      ])
+      .toArray(),
+    db.collection("users").countDocuments({ role: "seller", sellerStatus: "approved", isBanned: { $ne: true } }),
+    db.collection("categories").countDocuments({ isActive: true }),
+    db
+      .collection("reviews")
+      .aggregate([{ $group: { _id: null, count: { $sum: 1 }, avg: { $avg: "$rating" } } }])
+      .toArray(),
+    db.collection("orders").countDocuments({ status: "delivered" }),
+  ]);
+  return {
+    activeListings: listingRows[0]?.count || 0,
+    verifiedSellers: sellerCount,
+    categories: categoryCount,
+    reviews: reviewResult[0]?.count || 0,
+    avgRating: reviewResult[0]?.avg || 0,
+    completedOrders: deliveredCount,
   };
 }
