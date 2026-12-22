@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Handshake, MessageSquareText, PackageCheck, Search, ShieldCheck, Star, Store } from "lucide-react";
+import { ArrowRight, BadgeCheck, MessageSquareText, PackageCheck, Search, ShieldCheck, Star, Store } from "lucide-react";
 import HeroBanner, { type HomeStats } from "@/components/home/hero-banner";
 import { ListingCard } from "@/components/listing-card";
 import { EmptyState } from "@/components/states";

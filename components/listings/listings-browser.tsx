@@ -108,8 +108,11 @@ export default function ListingsBrowser({ lockedCategoryId }: { lockedCategoryId
       page,
       limit: 9,
     };
-    setLoading(true);
-    setError("");
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setLoading(true);
+      setError("");
+    });
     apiFetch<ListingsResponse>(`/api/listings${buildQuery(query)}`)
       .then((res) => {
         if (active) setData(res);

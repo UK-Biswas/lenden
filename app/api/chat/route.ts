@@ -56,21 +56,28 @@ async function getLiveListingsContext() {
         category?: string;
         condition?: string;
         location?: string;
+        id?: string;
         url?: string;
       }>;
     };
+    const siteBase = (
+      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.BETTER_AUTH_URL ||
+      "http://localhost:3000"
+    ).replace(/\/+$/, "");
     const listings = Array.isArray(data.listings) ? data.listings.slice(0, 20) : [];
     if (listings.length === 0) {
       return "LIVE LISTINGS:\nThere are currently no approved active listings in the marketplace.";
     }
     const rows = listings.map((item, index) => {
+      const link = item.id ? `${siteBase}/listings/${item.id}` : item.url;
       const parts = [
         `${index + 1}. ${item.title || "Untitled listing"}`,
-        item.price !== undefined ? `price ৳${item.price}` : null,
+        item.price !== undefined ? `price \u09F3${item.price}` : null,
         item.category ? `category ${item.category}` : null,
         item.condition ? `condition ${item.condition}` : null,
         item.location ? `location ${item.location}` : null,
-        item.url ? `link ${item.url}` : null,
+        link ? `link ${link}` : null,
       ].filter(Boolean);
       return parts.join(" | ");
     });

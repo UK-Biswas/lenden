@@ -270,7 +270,6 @@ export default function BuyerOrdersView({
             const image = snapshot?.images?.[0] || order.listing?.images?.[0];
             const isBusy = busyId === order._id;
             const isPayable = order.status === "pending" && order.paymentStatus === "unpaid";
-            const canCancel = isPayable;
             const canConfirmDelivery = order.status === "shipped";
             const canReview = order.status === "delivered" && !review;
 

@@ -18,7 +18,6 @@ import { toast } from "sonner";
 import { apiFetch, uploadImage } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { formatDate } from "@/lib/format";
-import { dashboardForRole, safeRedirectPath } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,7 +49,6 @@ interface MeResponse {
 
 export default function BecomeSellerForm() {
   const { data: session, isPending: sessionPending } = authClient.useSession();
-  const user = session?.user as { name?: string; role?: string } | undefined;
 
   const [me, setMe] = useState<MeResponse["user"] | null>(null);
   const [application, setApplication] = useState<Application | null>(null);

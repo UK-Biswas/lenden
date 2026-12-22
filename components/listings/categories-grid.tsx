@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, PackageOpen } from "lucide-react";
 import { apiFetch } from "@/lib/api";
@@ -16,24 +16,22 @@ export default function CategoriesGrid() {
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
-  useEffect(() => {
-    let active = true;
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
-    apiFetch<{ categories: Category[] }>("/api/categories")
-      .then((res) => {
-        if (active) setCategories(res.categories || []);
-      })
-      .catch((err: Error) => {
-        if (active) setError(err.message || "Failed to load categories");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [refreshKey]);
+    try {
+      const res = await apiFetch<{ categories: Category[] }>("/api/categories");
+      setCategories(res.categories || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load categories");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    Promise.resolve().then(load);
+  }, [load, refreshKey]);
 
   return (
     <div className="container-page py-10 sm:py-14">
