@@ -9,6 +9,7 @@ import {
   Package,
   PackagePlus,
   RefreshCw,
+  ShieldAlert,
   ShoppingBag,
   Star,
   Truck,
@@ -59,6 +60,7 @@ function monthLabel(value: string) {
 
 export default function SellerOverview() {
   const [stats, setStats] = useState<SellerStats | null>(null);
+  const [pendingApproval, setPendingApproval] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -67,6 +69,16 @@ export default function SellerOverview() {
     setLoading(true);
     setError("");
     try {
+      const me = await apiFetch<{ user: { role: string; sellerStatus?: string | null } }>(
+        "/api/users/me",
+        { auth: true }
+      );
+      if (me.user.role !== "seller" || me.user.sellerStatus !== "approved") {
+        setPendingApproval(true);
+        setStats(null);
+        return;
+      }
+      setPendingApproval(false);
       const res = await apiFetch<SellerStats>("/api/stats/seller", { auth: true });
       setStats(res);
     } catch (err) {
@@ -100,6 +112,40 @@ export default function SellerOverview() {
           <Skeleton className="h-72 rounded-2xl" />
           <Skeleton className="h-72 rounded-2xl" />
         </div>
+      </div>
+    );
+  }
+
+  if (pendingApproval) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">Seller Dashboard</p>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
+            Store overview
+          </h1>
+        </div>
+        <Card className="p-6 sm:p-8">
+          <span className="grid size-12 place-items-center rounded-2xl bg-amber-100 text-amber-600">
+            <ShieldAlert className="size-6" />
+          </span>
+          <h2 className="mt-4 text-xl font-bold tracking-tight text-primary">
+            Your seller account is awaiting approval
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+            Submit your business details and verification document so an administrator can review
+            your seller account. Once approved, you will be able to publish products and see your
+            sales analytics here.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/become-seller">
+              <Button variant="secondary">Complete Verification</Button>
+            </Link>
+            <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)}>
+              <RefreshCw /> Check Status
+            </Button>
+          </div>
+        </Card>
       </div>
     );
   }
