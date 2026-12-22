@@ -120,6 +120,15 @@ npm run dev
 
 The API runs at `http://localhost:5000` by default. On startup it connects to MongoDB, idempotently initializes collections/indexes, seeds default categories and default accounts if they do not exist.
 
+To populate the marketplace with sample approved listings, featured products, delivered orders and buyer reviews for the homepage and dashboards, run:
+
+```bash
+cd server
+npm run seed
+```
+
+The seed is idempotent and keyed, so re-running it does not duplicate records or overwrite edits made by users or admins.
+
 ### 2. Client Setup
 
 ```bash
@@ -135,9 +144,10 @@ The app runs at `http://localhost:3000`.
 ### Scripts
 
 **Server** (`server/`):
-- `npm run dev` — start with nodemon
-- `npm start` — start production server
-- `npm run lint` — ESLint (root `eslint.config.js`, ignores `node_modules/**`)
+- `npm run dev` - start with nodemon
+- `npm start` - start production server
+- `npm run seed` - add sample marketplace listings, orders, payments and reviews (idempotent)
+- `npm run lint` - ESLint (root `eslint.config.js`, ignores `node_modules/**`)
 
 **Client** (`client/`):
 - `npm run dev` — start Next.js dev server
