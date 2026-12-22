@@ -162,7 +162,7 @@ export default function Navbar() {
             </div>
           ) : (
             <>
-              <Button variant="outline" asChild={false} onClick={() => router.push("/login")}>
+              <Button variant="outline" onClick={() => router.push("/login")}>
                 Login
               </Button>
               <Button variant="secondary" onClick={() => router.push("/register")}>
