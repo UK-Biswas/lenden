@@ -24,7 +24,10 @@ export async function verifyToken(req, res, next) {
   }
 
   try {
-    const { payload } = await jwtVerify(token, getJWKS());
+    const { payload } = await jwtVerify(token, getJWKS(), {
+      issuer: process.env.JWT_ISSUER || process.env.CLIENT_URL || "http://localhost:3000",
+      audience: process.env.JWT_AUDIENCE || process.env.CLIENT_URL || "http://localhost:3000",
+    });
     const id = payload.sub || payload.id;
     if (!id || !/^[0-9a-fA-F]{24}$/.test(String(id))) {
       return res.status(401).json({ message: "Invalid token subject" });

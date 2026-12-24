@@ -13,6 +13,8 @@ import { reviewsRouter, adminReviewsRouter } from "./modules/review/route.js";
 import { sellerApplicationsRouter, adminSellersRouter } from "./modules/seller/route.js";
 import statsRoutes from "./modules/stats/route.js";
 import uploadRoutes from "./modules/upload/route.js";
+import notificationRoutes from "./modules/notification/route.js";
+import chatRoutes from "./modules/chat/route.js";
 
 const app = express();
 
@@ -29,8 +31,14 @@ app.use(
   })
 );
 
-// Stripe webhook needs the raw request body for signature verification.
-app.post("/api/payments/webhook", express.raw({ type: "application/json" }), stripeWebhook);
+// Stripe webhook needs the raw request body for signature verification and a
+// live database connection even on a cold start.
+app.post(
+  "/api/payments/webhook",
+  express.raw({ type: "application/json" }),
+  databaseMiddleware,
+  stripeWebhook
+);
 
 app.use(express.json({ limit: "1mb" }));
 
@@ -61,6 +69,8 @@ app.use("/api/seller-applications", sellerApplicationsRouter);
 app.use("/api/admin/sellers", adminSellersRouter);
 app.use("/api/stats", statsRoutes);
 app.use("/api/uploads", verifyToken, uploadRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/chat", chatRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ message: "Route not found" });
