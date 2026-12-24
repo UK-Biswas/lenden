@@ -62,6 +62,14 @@ export async function updateCategoryHandler(req, res) {
     if (image && !/^https?:\/\//i.test(image)) throw httpError(400, "Image must be a valid URL");
     updates.image = image;
   }
+  if (updates.name) {
+    const escaped = updates.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const duplicate = await categoryCollection().findOne({
+      _id: { $ne: new ObjectId(id) },
+      name: { $regex: `^${escaped}$`, $options: "i" },
+    });
+    if (duplicate) throw httpError(409, "Category name already exists");
+  }
   if (req.body.isActive !== undefined) updates.isActive = Boolean(req.body.isActive);
   if (!Object.keys(updates).length) throw httpError(400, "No fields to update");
 

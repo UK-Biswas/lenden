@@ -14,6 +14,7 @@ import {
 import { getOrderRaw, hasPaidOrderForListing, orderCollection } from "../order/model.js";
 import { listingCollection } from "../listing/model.js";
 import { getDB } from "../../config/db.js";
+import { notify } from "../notification/service.js";
 import { httpError, isValidId } from "../../utils/helpers.js";
 
 let stripeClient;
@@ -59,7 +60,7 @@ export async function fulfillOrderPayment(session) {
     return { alreadyProcessed: true };
   }
 
-  await orderCollection().findOneAndUpdate(
+  const updatedOrder = await orderCollection().findOneAndUpdate(
     {
       _id: new ObjectId(orderId),
       paymentStatus: { $ne: "paid" },
@@ -108,7 +109,61 @@ export async function fulfillOrderPayment(session) {
     { $set: { status: "sold", updatedAt: now } }
   );
 
+  if (updatedOrder) {
+    const title = order.snapshot?.title || "your order";
+    await notify(order.buyerId, {
+      type: "payment_success",
+      title: "Payment successful",
+      message: `Your payment for "${title}" was confirmed. The seller will prepare your item for shipping.`,
+      link: `/dashboard/user/orders/${orderId}`,
+      meta: { orderId, transactionId },
+    });
+    await notify(order.sellerId, {
+      type: "order_paid",
+      title: "Order paid",
+      message: `Payment for "${title}" was confirmed. Please prepare the item for shipment.`,
+      link: "/dashboard/seller/sales",
+      meta: { orderId, transactionId },
+    });
+  }
+
   return { paid: true };
+}
+
+/**
+ * Refunds the Stripe payment intent for a paid order when Stripe is configured
+ * and a payment intent exists. Returns a note when only the local ledger can be
+ * updated (for example seeded demo payments or a missing Stripe key).
+ */
+export async function refundStripePayment(orderId) {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    return { gatewayRefunded: false, note: "Stripe not configured; refund recorded locally" };
+  }
+  const payment = await paymentCollection().findOne({
+    orderId: new ObjectId(orderId),
+    status: "paid",
+  });
+  if (!payment) return { gatewayRefunded: false, note: "no paid transaction recorded" };
+
+  const stripe = getStripe();
+  let paymentIntent = payment.gatewayResponse?.paymentIntent || null;
+  if (!paymentIntent && typeof payment.transactionId === "string" && payment.transactionId.startsWith("pi_")) {
+    paymentIntent = payment.transactionId;
+  }
+  if (!paymentIntent && payment.gatewayResponse?.sessionId) {
+    const session = await stripe.checkout.sessions.retrieve(payment.gatewayResponse.sessionId);
+    if (session.payment_intent) {
+      paymentIntent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent.id;
+    }
+  }
+  if (!paymentIntent) {
+    return { gatewayRefunded: false, note: "no Stripe payment intent attached to this transaction" };
+  }
+  const refund = await stripe.refunds.create({
+    payment_intent: paymentIntent,
+    metadata: { orderId: String(orderId) },
+  });
+  return { gatewayRefunded: true, refundId: refund.id, paymentIntent };
 }
 
 export async function createCheckoutSession(req, res) {
@@ -120,7 +175,7 @@ export async function createCheckoutSession(req, res) {
   if (!order) throw httpError(404, "Order not found");
   if (String(order.buyerId) !== req.userId) throw httpError(403, "You can only pay for your own order");
   if (order.paymentStatus === "paid") throw httpError(409, "This order has already been paid");
-  if (["cancelled", "refunded"].includes(order.status) || ["refunded", "failed"].includes(order.paymentStatus)) {
+  if (["cancelled", "refunded"].includes(order.status) || order.paymentStatus === "refunded") {
     throw httpError(400, "Payment cannot be started for this order");
   }
   if (order.status !== "pending") throw httpError(400, "This order is not awaiting payment");
@@ -222,9 +277,21 @@ export async function verifyCheckoutSession(req, res) {
 
   const session = await stripe.checkout.sessions.retrieve(sessionId);
   if (session.metadata?.orderId !== orderId) throw httpError(400, "Payment session does not match this order");
+  if (["cancelled", "refunded"].includes(order.status)) {
+    return res.json({
+      paid: false,
+      paymentStatus: order.paymentStatus,
+      message: `This order is ${order.status} and cannot be marked as paid`,
+    });
+  }
   if (session.payment_status === "paid") {
     await fulfillOrderPayment(session);
-    return res.json({ paid: true, order: await getOrderRaw(orderId) });
+    const freshOrder = await getOrderRaw(orderId);
+    return res.json({
+      paid: freshOrder?.paymentStatus === "paid",
+      order: freshOrder,
+      message: freshOrder?.paymentStatus === "paid" ? "Payment confirmed" : "Payment could not be confirmed",
+    });
   }
   const existing = await getPaymentByOrder(orderId);
   res.json({

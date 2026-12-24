@@ -56,6 +56,13 @@ export async function getWishlistListings(userId) {
       },
       { $unwind: { path: "$sellerRaw", preserveNullAndEmptyArrays: true } },
       {
+        $match: {
+          "sellerRaw.role": "seller",
+          "sellerRaw.sellerStatus": "approved",
+          "sellerRaw.isBanned": { $ne: true },
+        },
+      },
+      {
         $addFields: {
           seller: {
             _id: "$sellerRaw._id",

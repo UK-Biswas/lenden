@@ -12,6 +12,8 @@ import {
   adminListOrders,
 } from "./model.js";
 import { listingCollection } from "../listing/model.js";
+import { getDB } from "../../config/db.js";
+import { notify } from "../notification/service.js";
 import { httpError, isValidId, cleanString } from "../../utils/helpers.js";
 
 function validateAddress(value) {
@@ -31,6 +33,15 @@ export async function createOrderHandler(req, res) {
   });
   if (!listing) throw httpError(404, "Listing is not available for purchase");
   if (String(listing.sellerId) === req.userId) throw httpError(400, "You cannot buy your own listing");
+  const seller = await getDB().collection("users").findOne({ _id: listing.sellerId });
+  if (
+    !seller ||
+    seller.role !== "seller" ||
+    seller.sellerStatus !== "approved" ||
+    seller.isBanned
+  ) {
+    throw httpError(404, "Listing is not available for purchase");
+  }
 
   const paidOrder = await hasPaidOrderForListing(listingId);
   if (paidOrder) throw httpError(409, "This item has already been sold");
@@ -63,6 +74,13 @@ export async function createOrderHandler(req, res) {
     updatedAt: now,
   };
   await createOrder(doc);
+  await notify(listing.sellerId, {
+    type: "order_placed",
+    title: "New order placed",
+    message: `A buyer placed an order request for "${listing.title}". You will be notified once payment is confirmed.`,
+    link: "/dashboard/seller/sales",
+    meta: { orderId: doc._id.toString(), listingId: listingId },
+  });
   res.status(201).json({ order: await getOrderDetailed(doc._id.toString()) });
 }
 
@@ -139,6 +157,32 @@ export async function updateOrderStatus(req, res) {
 
   const updated = await transitionOrder(id, allowedFrom, target, note);
   if (!updated) throw httpError(400, `Cannot change order from ${order.status} to ${target}`);
+  const title = order.snapshot?.title || "your order";
+  if (target === "shipped") {
+    await notify(order.buyerId, {
+      type: "order_shipped",
+      title: "Your order has shipped",
+      message: `The seller marked "${title}" as shipped. Mark it as delivered once you receive it.`,
+      link: `/dashboard/user/orders/${id}`,
+      meta: { orderId: id },
+    });
+  } else if (target === "delivered") {
+    await notify(order.sellerId, {
+      type: "order_delivered",
+      title: "Order marked as delivered",
+      message: `The buyer confirmed delivery for "${title}".`,
+      link: "/dashboard/seller/sales",
+      meta: { orderId: id },
+    });
+  } else if (target === "cancelled") {
+    await notify(order.sellerId, {
+      type: "order_cancelled",
+      title: "Order cancelled",
+      message: `The unpaid order for "${title}" was cancelled.`,
+      link: "/dashboard/seller/sales",
+      meta: { orderId: id },
+    });
+  }
   res.json({ message: `Order marked as ${target}`, order: await getOrderDetailed(id) });
 }
 
@@ -161,18 +205,45 @@ export async function adminRefundOrder(req, res) {
   if (!order) throw httpError(404, "Order not found");
   if (order.paymentStatus !== "paid") throw httpError(400, "Only paid orders can be refunded");
 
+  const { refundStripePayment } = await import("../payment/controller.js");
+  let refundInfo;
+  try {
+    refundInfo = await refundStripePayment(id);
+  } catch (error) {
+    console.error("Stripe refund failed:", error.message);
+    throw httpError(502, error.message || "Stripe refund failed");
+  }
+
   const now = new Date();
-  await orderCollection().updateOne(
+  const noteText = refundInfo.gatewayRefunded
+    ? `Refund processed by admin (Stripe refund ${refundInfo.refundId})`
+    : `Refund processed by admin${refundInfo.note ? ` (${refundInfo.note})` : ""}`;
+  const updated = await orderCollection().findOneAndUpdate(
     { _id: new ObjectId(id), paymentStatus: "paid" },
     {
       $set: { status: "refunded", paymentStatus: "refunded", updatedAt: now },
-      $push: { timeline: { status: "refunded", note: "Refund processed by admin", at: now } },
+      $push: { timeline: { status: "refunded", note: noteText, at: now } },
     }
   );
+  if (!updated) throw httpError(409, "Order has already been refunded or updated");
   await (await import("../payment/model.js")).markPaymentRefunded(id);
   await listingCollection().updateOne(
     { _id: order.listingId, status: "sold" },
     { $set: { status: "approved", updatedAt: now } }
   );
-  res.json({ message: "Order refunded", order: await getOrderDetailed(id) });
+  await notify(order.buyerId, {
+    type: "order_refunded",
+    title: "Order refunded",
+    message: `Your order for "${order.snapshot?.title || "your purchase"}" was refunded by an administrator.`,
+    link: `/dashboard/user/orders/${id}`,
+    meta: { orderId: id, refundId: refundInfo.refundId || null },
+  });
+  await notify(order.sellerId, {
+    type: "order_refunded",
+    title: "Order refunded",
+    message: `Order "${order.snapshot?.title || ""}" was refunded by an administrator.`,
+    link: "/dashboard/seller/sales",
+    meta: { orderId: id },
+  });
+  res.json({ message: "Order refunded", order: await getOrderDetailed(id), gatewayRefunded: refundInfo.gatewayRefunded });
 }

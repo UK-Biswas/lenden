@@ -9,6 +9,7 @@ import {
   listAdminUsers,
   getAdminUserDetail,
 } from "./model.js";
+import { notify } from "../notification/service.js";
 import { httpError, isValidId, cleanString, sanitizeUser } from "../../utils/helpers.js";
 
 export async function getMe(req, res) {
@@ -83,6 +84,14 @@ export async function adminBanUser(req, res) {
   if (target.role === "admin") throw httpError(403, "Admin accounts cannot be banned");
   const isBanned = Boolean(req.body?.isBanned);
   await updateUserById(id, { isBanned });
+  await notify(target._id, {
+    type: isBanned ? "account_banned" : "account_unbanned",
+    title: isBanned ? "Account banned" : "Account reinstated",
+    message: isBanned
+      ? "Your account was banned by an administrator. Contact support@lenden.com if you believe this is a mistake."
+      : "Your account has been reinstated. You can sign in and use the marketplace again.",
+    link: "/login",
+  });
   res.json({ message: isBanned ? "User banned" : "User unbanned" });
 }
 
@@ -96,5 +105,11 @@ export async function adminPromoteUser(req, res) {
     throw httpError(400, "User is already an approved seller");
   }
   await updateUserById(id, { role: "seller", sellerStatus: "approved" });
+  await notify(target._id, {
+    type: "seller_application_approved",
+    title: "Your account was promoted to seller",
+    message: "An administrator approved your seller account. You can now publish listings from your seller dashboard.",
+    link: "/dashboard/seller",
+  });
   res.json({ message: "User promoted to seller" });
 }

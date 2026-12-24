@@ -1,5 +1,6 @@
 ﻿import { ObjectId } from "mongodb";
 import { getDB } from "../../config/db.js";
+import { sellerVisibilityStages } from "../listing/model.js";
 
 export async function getAdminStats() {
   const db = getDB();
@@ -60,8 +61,9 @@ export async function getAdminStats() {
               },
             },
             { $project: { _id: 0, month: "$_id", listings: 1 } },
-            { $sort: { month: 1 } },
+            { $sort: { month: -1 } },
             { $limit: 12 },
+            { $sort: { month: 1 } },
           ],
         },
       },
@@ -91,8 +93,9 @@ export async function getAdminStats() {
               },
             },
             { $project: { _id: 0, month: "$_id", orders: 1, revenue: 1 } },
-            { $sort: { month: 1 } },
+            { $sort: { month: -1 } },
             { $limit: 12 },
+            { $sort: { month: 1 } },
           ],
         },
       },
@@ -115,8 +118,9 @@ export async function getAdminStats() {
               },
             },
             { $project: { _id: 0, month: "$_id", applications: 1, approved: 1, rejected: 1 } },
-            { $sort: { month: 1 } },
+            { $sort: { month: -1 } },
             { $limit: 12 },
+            { $sort: { month: 1 } },
           ],
         },
       },
@@ -236,8 +240,9 @@ export async function getSellerStats(sellerId) {
               },
             },
             { $project: { _id: 0, month: "$_id", revenue: 1, orders: 1 } },
-            { $sort: { month: 1 } },
+            { $sort: { month: -1 } },
             { $limit: 12 },
+            { $sort: { month: 1 } },
           ],
           monthlyOrders: [
             {
@@ -247,8 +252,9 @@ export async function getSellerStats(sellerId) {
               },
             },
             { $project: { _id: 0, month: "$_id", orders: 1 } },
-            { $sort: { month: 1 } },
+            { $sort: { month: -1 } },
             { $limit: 12 },
+            { $sort: { month: 1 } },
           ],
           recentOrders: [
             { $sort: { createdAt: -1 } },
@@ -315,6 +321,7 @@ export async function getPublicStats() {
       .collection("listings")
       .aggregate([
         { $match: { status: { $in: ["approved", "active"] } } },
+        ...sellerVisibilityStages(),
         { $count: "count" },
       ])
       .toArray(),

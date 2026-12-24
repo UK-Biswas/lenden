@@ -39,10 +39,8 @@ function detailStages() {
           _id: "$sellerRaw._id",
           name: "$sellerRaw.name",
           businessName: "$sellerRaw.businessName",
+          businessDescription: "$sellerRaw.businessDescription",
           profileImage: { $ifNull: ["$sellerRaw.profileImage", "$sellerRaw.image"] },
-          address: "$sellerRaw.address",
-          phone: "$sellerRaw.phone",
-          email: "$sellerRaw.email",
           createdAt: "$sellerRaw.createdAt",
         },
         category: {
@@ -54,6 +52,26 @@ function detailStages() {
       },
     },
     { $project: { sellerRaw: 0 } },
+  ];
+}
+
+/**
+ * Restricts public listings to approved, active sellers whose accounts are not
+ * banned or suspended. Public buyer pages must never expose listings from
+ * sellers that an administrator has suspended or banned.
+ */
+export function sellerVisibilityStages() {
+  return [
+    { $lookup: { from: "users", localField: "sellerId", foreignField: "_id", as: "_sellerAccount" } },
+    { $unwind: "$_sellerAccount" },
+    {
+      $match: {
+        "_sellerAccount.role": "seller",
+        "_sellerAccount.sellerStatus": "approved",
+        "_sellerAccount.isBanned": { $ne: true },
+      },
+    },
+    { $project: { _sellerAccount: 0 } },
   ];
 }
 
@@ -91,6 +109,7 @@ export async function listPublicListings(query = {}) {
   const [result] = await listingCollection()
     .aggregate([
       { $match: match },
+      ...sellerVisibilityStages(),
       { $sort: sort },
       {
         $facet: {
@@ -136,6 +155,7 @@ export async function getFeaturedListings(limit = 6) {
   return listingCollection()
     .aggregate([
       { $match: { isFeatured: true, status: { $in: ["approved", "active"] } } },
+      ...sellerVisibilityStages(),
       { $sort: { createdAt: -1 } },
       { $limit: limit },
       ...detailStages(),
@@ -149,6 +169,7 @@ export async function getListingDetails(id, publicOnly = true) {
   const [listing] = await listingCollection()
     .aggregate([
       { $match: match },
+      ...(publicOnly ? sellerVisibilityStages() : []),
       ...detailStages(),
       {
         $lookup: {
@@ -216,6 +237,9 @@ export async function listAdminListings(query = {}) {
   }
   if (query.category && /^[0-9a-fA-F]{24}$/.test(query.category)) {
     match.categoryId = new ObjectId(query.category);
+  }
+  if (query.condition && ["new", "like-new", "used", "refurbished"].includes(query.condition)) {
+    match.condition = query.condition;
   }
   const sort =
     query.sort === "oldest"

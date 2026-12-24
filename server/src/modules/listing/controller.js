@@ -11,8 +11,10 @@ import {
   listAdminListings,
   removeListing,
   publicListingMatch,
+  sellerVisibilityStages,
 } from "./model.js";
 import { getCategoryById } from "../category/model.js";
+import { notify } from "../notification/service.js";
 import { httpError, isValidId, cleanString } from "../../utils/helpers.js";
 
 const CONDITIONS = ["new", "like-new", "used", "refurbished"];
@@ -76,13 +78,9 @@ export async function featuredListings(req, res) {
 export async function listingDetails(req, res) {
   const { id } = req.params;
   if (!isValidId(id)) throw httpError(400, "Invalid listing ID");
-  const existing = await listingCollection().findOne({
-    _id: new ObjectId(id),
-    status: { $in: ["approved", "active"] },
-  });
-  if (!existing) throw httpError(404, "Listing not found");
-  await incrementListingViews(id);
   const listing = await getListingDetails(id, true);
+  if (!listing) throw httpError(404, "Listing not found");
+  await incrementListingViews(id);
   res.json({ listing });
 }
 
@@ -171,11 +169,33 @@ export async function adminModerateListing(req, res) {
   if (!isValidId(id)) throw httpError(400, "Invalid listing ID");
   const status = req.body?.status;
   if (!["approved", "rejected"].includes(status)) throw httpError(400, "Status must be approved or rejected");
+  const existing = await listingCollection().findOne({ _id: new ObjectId(id) });
+  if (!existing) throw httpError(404, "Listing not found");
+  if (existing.status !== "pending") {
+    throw httpError(400, "Only listings that are pending review can be approved or rejected");
+  }
   const result = await listingCollection().updateOne(
-    { _id: new ObjectId(id) },
-    { $set: { status, updatedAt: new Date(), reviewedBy: new ObjectId(req.userId) } }
+    { _id: new ObjectId(id), status: "pending" },
+    {
+      $set: {
+        status,
+        updatedAt: new Date(),
+        reviewedBy: new ObjectId(req.userId),
+        ...(status === "rejected" ? { isFeatured: false } : {}),
+      },
+    }
   );
-  if (!result.matchedCount) throw httpError(404, "Listing not found");
+  if (!result.modifiedCount) throw httpError(409, "Listing status changed; please refresh and try again");
+  await notify(existing.sellerId, {
+    type: status === "approved" ? "listing_approved" : "listing_rejected",
+    title: status === "approved" ? "Listing approved" : "Listing rejected",
+    message:
+      status === "approved"
+        ? `Your listing "${existing.title}" is now live on Lenden.com.`
+        : `Your listing "${existing.title}" was rejected by an administrator. Update it and resubmit for review.`,
+    link: "/dashboard/seller/listings",
+    meta: { listingId: id },
+  });
   res.json({ message: `Listing ${status}` });
 }
 
@@ -205,6 +225,7 @@ export async function publicContext(req, res) {
   const listings = await listingCollection()
     .aggregate([
       { $match: match },
+      ...sellerVisibilityStages(),
       { $sort: { isFeatured: -1, createdAt: -1 } },
       { $limit: 60 },
       {
