@@ -2,17 +2,19 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
+  Bot,
   ChevronRight,
+  ClipboardList,
   CreditCard,
   HelpCircle,
   MessageSquareText,
   PackageCheck,
-  Search,
   ShieldCheck,
   Sparkles,
   Star,
   Store,
   Truck,
+  UserPlus,
 } from "lucide-react";
 import HeroBanner, { type HomeStats } from "@/components/home/hero-banner";
 import { ListingCard } from "@/components/listing-card";
@@ -89,7 +91,7 @@ export default async function HomePage() {
   const categories = categoriesRes.categories;
   const reviews = reviewsRes.items;
   const featuredItems = featured.items.slice(0, 4);
-  const displayFeatured = featuredItems.length ? featuredItems : newest.items.slice(0, 4);
+  const displayFeatured = featuredItems;
   const featuredIds = new Set(displayFeatured.map((listing) => listing._id));
   const freshItems = newest.items.filter((listing) => !featuredIds.has(listing._id)).slice(0, 4);
   const heroListings = featured.items.length ? featured.items : newest.items.slice(0, 4);
@@ -210,10 +212,10 @@ export default async function HomePage() {
             <div>
               <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-secondary">
                 <Sparkles className="size-3.5" />
-                {featuredItems.length ? "Featured picks" : "Fresh arrivals"}
+                Featured picks
               </p>
               <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-                {featuredItems.length ? "Handpicked listings" : "Newest on Lenden"}
+                Handpicked listings
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
                 Standout products from approved sellers, each reviewed by our admin team before appearing here.
@@ -237,7 +239,7 @@ export default async function HomePage() {
             <EmptyState
               className="mt-8"
               icon={<PackageCheck className="size-6" />}
-              title="No listings are live yet"
+              title="No featured listings yet"
               description="Be the first seller on Lenden.com. Submit your product for admin review and start reaching local buyers."
               action={
                 <Link href="/become-seller">
@@ -279,35 +281,43 @@ export default async function HomePage() {
       <section className="bg-white py-16 sm:py-20">
         <div className="container-page">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">How it works</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">
+              4 simple steps
+            </p>
             <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-              A safer way to buy and sell locally
+              How Lenden.com Works
             </h2>
             <p className="mt-3 text-sm leading-6 text-muted">
               From discovery to delivery, Lenden keeps every step transparent for buyers, sellers and admins.
             </p>
           </div>
 
-          <div className="relative mt-10 grid gap-5 md:grid-cols-3">
-            <div className="pointer-events-none absolute left-[16%] right-[16%] top-11 hidden border-t border-dashed border-accent/50 md:block" />
+          <div className="relative mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            <div className="pointer-events-none absolute left-[12%] right-[12%] top-11 hidden border-t border-dashed border-accent/50 lg:block" />
             {[
               {
-                icon: <Search className="size-5" />,
+                icon: <UserPlus className="size-5" />,
                 step: "01",
-                title: "Discover verified listings",
-                text: "Search, filter and sort moderated products by category, price, condition and location.",
+                title: "Create your account",
+                text: "Register as a Buyer to shop right away, or choose Seller and submit your verification for admin approval.",
+              },
+              {
+                icon: <ClipboardList className="size-5" />,
+                step: "02",
+                title: "List or browse products",
+                text: "Approved sellers publish items for review while buyers search moderated listings by category, price and location.",
               },
               {
                 icon: <CreditCard className="size-5" />,
-                step: "02",
-                title: "Order and pay securely",
-                text: "Place a purchase request and complete payment through a backend-verified Stripe checkout session.",
+                step: "03",
+                title: "Complete a secure transaction",
+                text: "Place a purchase request and pay through server-verified Stripe checkout with unique transaction records.",
               },
               {
                 icon: <Star className="size-5" />,
-                step: "03",
-                title: "Receive and review",
-                text: "Track your order from confirmed to shipped and delivered, then leave one honest review.",
+                step: "04",
+                title: "Receive your product and review",
+                text: "Track shipping in your dashboard, confirm delivery once the item arrives and leave one verified review.",
               },
             ].map((item) => (
               <Card key={item.step} className="relative overflow-hidden bg-white p-6 transition hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-lg">
@@ -365,23 +375,28 @@ export default async function HomePage() {
             {[
               {
                 icon: <BadgeCheck className="size-5" />,
-                title: "Moderated products",
-                text: "Listings stay pending until an admin approves them, keeping low-quality items out.",
+                title: "Verified Sellers",
+                text: "Seller accounts are reviewed by admins before selling access is unlocked.",
               },
               {
                 icon: <ShieldCheck className="size-5" />,
-                title: "Secure Stripe payments",
+                title: "Moderated Listings",
+                text: "Every listing stays pending until an admin approves it for the public marketplace.",
+              },
+              {
+                icon: <CreditCard className="size-5" />,
+                title: "Secure Payments",
                 text: "The server derives every payment amount and verifies Stripe webhooks before confirming orders.",
               },
               {
-                icon: <Store className="size-5" />,
-                title: "Verified sellers",
-                text: "Seller applications are reviewed by admins before selling access is unlocked.",
+                icon: <MessageSquareText className="size-5" />,
+                title: "Community Reviews",
+                text: "Only buyers with delivered orders can submit a single honest review per purchase.",
               },
               {
-                icon: <MessageSquareText className="size-5" />,
-                title: "Honest reviews",
-                text: "Only buyers with delivered orders can submit a single review per purchase.",
+                icon: <Bot className="size-5" />,
+                title: "AI Shopping Assistant",
+                text: "Ask our Gemini-powered assistant to find real listings, compare conditions and understand how Lenden works.",
               },
             ].map((item) => (
               <div

@@ -214,6 +214,17 @@ export default function Navbar() {
                 <Button variant="outline" onClick={() => { setMobileOpen(false); router.push(dashboardPath); }}>
                   Dashboard
                 </Button>
+                {role === "seller" && user?.sellerStatus === "approved" && (
+                  <Button variant="outline" onClick={() => { setMobileOpen(false); router.push("/dashboard/seller/listings"); }}>
+                    My Listings
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => { setMobileOpen(false); router.push(ordersPath); }}>
+                  My Orders
+                </Button>
+                <Button variant="outline" onClick={() => { setMobileOpen(false); router.push(profilePath); }}>
+                  Profile Settings
+                </Button>
                 <Button variant="destructive-outline" onClick={logout}>
                   Logout
                 </Button>

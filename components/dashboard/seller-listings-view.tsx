@@ -305,7 +305,7 @@ export default function SellerListingsView({ mode }: { mode: Mode }) {
           <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)}>
             <RefreshCw /> Refresh
           </Button>
-          <Link href="/dashboard/seller/add-product">
+          <Link href="/dashboard/seller/listings/create">
             <Button variant="secondary">
               <Plus /> Add Product
             </Button>
@@ -351,7 +351,7 @@ export default function SellerListingsView({ mode }: { mode: Mode }) {
             }
             action={
               listings.length === 0 ? (
-                <Link href="/dashboard/seller/add-product">
+                <Link href="/dashboard/seller/listings/create">
                   <Button variant="secondary">
                     <Plus /> Add Product
                   </Button>

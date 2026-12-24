@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Ban,
   CheckCircle2,
+  Eye,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -15,14 +16,14 @@ import { toast } from "sonner";
 import { apiFetch, buildQuery } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import type { PagedResponse } from "@/lib/admin-types";
-import type { User } from "@/lib/types";
-import { formatDate, titleCase } from "@/lib/format";
+import type { Listing, Order, User } from "@/lib/types";
+import { formatBDT, formatDate, statusTone, titleCase } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { ConfirmDialog } from "@/components/ui/modal";
+import { ConfirmDialog, Modal } from "@/components/ui/modal";
 import { EmptyState, ErrorState } from "@/components/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Pagination } from "@/components/dashboard/pagination";
@@ -36,6 +37,12 @@ type PendingAction =
   | { type: "ban"; user: AdminUserRow }
   | { type: "unban"; user: AdminUserRow }
   | { type: "promote"; user: AdminUserRow };
+
+interface UserDetailResponse {
+  user: AdminUserRow;
+  orders: Order[];
+  listings: Listing[];
+}
 
 export default function AdminUsersView() {
   const { data: session } = authClient.useSession();
@@ -54,6 +61,10 @@ export default function AdminUsersView() {
 
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [working, setWorking] = useState(false);
+
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detail, setDetail] = useState<UserDetailResponse | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -107,6 +118,21 @@ export default function AdminUsersView() {
       toast.error(err instanceof Error ? err.message : "Action failed");
     } finally {
       setWorking(false);
+    }
+  }
+
+  async function openDetail(user: AdminUserRow) {
+    setDetailOpen(true);
+    setDetail(null);
+    setDetailLoading(true);
+    try {
+      const res = await apiFetch<UserDetailResponse>(`/api/admin/users/${user._id}`, { auth: true });
+      setDetail(res);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not load user details");
+      setDetailOpen(false);
+    } finally {
+      setDetailLoading(false);
     }
   }
 
@@ -270,6 +296,9 @@ export default function AdminUsersView() {
                         </td>
                         <td className="px-5 py-3.5">
                           <div className="flex justify-end gap-2">
+                            <Button variant="outline" size="sm" onClick={() => openDetail(user)}>
+                              <Eye /> Details
+                            </Button>
                             {!isAdmin && user.role !== "seller" && (
                               <Button
                                 variant="outline"
@@ -340,6 +369,169 @@ export default function AdminUsersView() {
         danger={pending?.type === "ban"}
         loading={working}
       />
+
+      <Modal
+        open={detailOpen}
+        onClose={() => setDetailOpen(false)}
+        title="User details"
+        description={detail?.user?.email || "Loading user account..."}
+        className="max-w-2xl"
+      >
+        {detailLoading || !detail ? (
+          <div className="space-y-3">
+            <Skeleton className="h-24 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-border bg-surface/60 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  {detail.user.profileImage || detail.user.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={detail.user.profileImage || detail.user.image || ""}
+                      alt={detail.user.name}
+                      className="size-11 rounded-xl object-cover"
+                    />
+                  ) : (
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-xs font-bold text-white">
+                      {(detail.user.name || "U").slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                  <div>
+                    <p className="text-base font-bold text-primary">{detail.user.name}</p>
+                    <p className="text-xs text-muted">{detail.user.email}</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge
+                    variant={
+                      detail.user.role === "admin"
+                        ? "default"
+                        : detail.user.role === "seller"
+                          ? "secondary"
+                          : "accent"
+                    }
+                  >
+                    {detail.user.role === "user" ? "Buyer" : titleCase(detail.user.role)}
+                  </Badge>
+                  {detail.user.role === "seller" && (
+                    <Badge
+                      variant={
+                        detail.user.sellerStatus === "approved"
+                          ? "success"
+                          : detail.user.sellerStatus === "rejected"
+                            ? "danger"
+                            : "warning"
+                      }
+                    >
+                      {titleCase(detail.user.sellerStatus || "pending")}
+                    </Badge>
+                  )}
+                  <Badge variant={detail.user.isBanned ? "danger" : "success"}>
+                    {detail.user.isBanned ? "Banned" : "Active"}
+                  </Badge>
+                </div>
+              </div>
+              <div className="mt-3 grid gap-2 border-t border-border pt-3 text-xs text-muted sm:grid-cols-3">
+                <p>
+                  <span className="font-semibold text-foreground">Joined:</span>{" "}
+                  {detail.user.createdAt ? formatDate(detail.user.createdAt, true) : "Unknown"}
+                </p>
+                <p>
+                  <span className="font-semibold text-foreground">Orders placed:</span>{" "}
+                  {detail.orders.length}
+                </p>
+                <p>
+                  <span className="font-semibold text-foreground">Listings:</span>{" "}
+                  {detail.listings.length}
+                </p>
+                {detail.user.phone && (
+                  <p>
+                    <span className="font-semibold text-foreground">Phone:</span> {detail.user.phone}
+                  </p>
+                )}
+                {detail.user.businessName && (
+                  <p>
+                    <span className="font-semibold text-foreground">Business:</span>{" "}
+                    {detail.user.businessName}
+                  </p>
+                )}
+                {detail.user.address && (
+                  <p className="sm:col-span-2">
+                    <span className="font-semibold text-foreground">Address:</span>{" "}
+                    {detail.user.address}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Orders ({detail.orders.length})
+              </p>
+              {detail.orders.length === 0 ? (
+                <p className="mt-2 text-sm text-muted">
+                  This user has not placed any orders yet.
+                </p>
+              ) : (
+                <div className="mt-2 max-h-44 space-y-2 overflow-y-auto pr-1">
+                  {detail.orders.slice(0, 8).map((order) => (
+                    <div
+                      key={order._id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs"
+                    >
+                      <span className="truncate font-medium text-foreground">
+                        {order.snapshot?.title || "Order item"}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="font-semibold text-primary">{formatBDT(order.amount)}</span>
+                        <Badge variant={statusTone(order.status)}>{titleCase(order.status)}</Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Listings ({detail.listings.length})
+              </p>
+              {detail.listings.length === 0 ? (
+                <p className="mt-2 text-sm text-muted">
+                  This user has not created any listings.
+                </p>
+              ) : (
+                <div className="mt-2 max-h-44 space-y-2 overflow-y-auto pr-1">
+                  {detail.listings.slice(0, 8).map((listing) => (
+                    <div
+                      key={listing._id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs"
+                    >
+                      <span className="truncate font-medium text-foreground">{listing.title}</span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="font-semibold text-primary">
+                          {formatBDT(listing.price)}
+                        </span>
+                        <Badge variant={statusTone(listing.status)}>{titleCase(listing.status)}</Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end">
+              <Button variant="outline" onClick={() => setDetailOpen(false)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

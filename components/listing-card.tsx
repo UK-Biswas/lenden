@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MapPin, Star } from "lucide-react";
+import { ArrowRight, MapPin, Star } from "lucide-react";
 import type { Listing } from "@/lib/types";
 import { CONDITION_LABELS, formatBDT } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -83,6 +83,9 @@ export function ListingCard({
           </span>
           <span className="max-w-[50%] truncate font-medium text-foreground/80">{sellerName}</span>
         </div>
+        <span className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-secondary/10 text-xs font-semibold text-secondary transition-colors group-hover:bg-secondary group-hover:text-white">
+          View Details <ArrowRight className="size-3.5" />
+        </span>
       </div>
     </Link>
   );

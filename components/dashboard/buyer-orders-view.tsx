@@ -29,11 +29,13 @@ import { EmptyState, ErrorState } from "@/components/states";
 const FILTERS = ["all", "pending", "confirmed", "shipped", "delivered", "cancelled", "refunded"];
 
 export default function BuyerOrdersView({
-  title = "Purchase Requests",
+  title = "My Orders",
   description = "Track every order from payment to delivery and review delivered purchases.",
+  detailBase = "/dashboard/user/orders",
 }: {
   title?: string;
   description?: string;
+  detailBase?: string;
 }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [reviews, setReviews] = useState<Record<string, Review>>({});
@@ -281,7 +283,12 @@ export default function BuyerOrdersView({
                       <Calendar className="size-3.5" /> {formatDate(order.createdAt, true)}
                     </span>
                     <span className="hidden text-border sm:inline">•</span>
-                    <span className="font-mono text-[11px]">Order {order._id}</span>
+                    <Link
+                      href={`${detailBase}/${order._id}`}
+                      className="font-mono text-[11px] font-semibold text-secondary hover:underline"
+                    >
+                      Order {order._id}
+                    </Link>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     <Badge variant={statusTone(order.status)}>{titleCase(order.status)}</Badge>
@@ -359,6 +366,11 @@ export default function BuyerOrdersView({
                   </div>
 
                   <div className="flex flex-col gap-3">
+                    <Link href={`${detailBase}/${order._id}`}>
+                      <Button variant="outline" className="w-full">
+                        View Order Details
+                      </Button>
+                    </Link>
                     <div className="rounded-xl border border-border bg-white p-4">
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted">Next step</p>
                       {isPayable && (
@@ -443,7 +455,7 @@ export default function BuyerOrdersView({
                           onClick={() => updateStatus(order, "delivered")}
                           disabled={isBusy}
                         >
-                          {isBusy ? "Updating..." : "Confirm Delivery"}
+                          {isBusy ? "Updating..." : "Mark as Delivered"}
                         </Button>
                       )}
 

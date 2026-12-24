@@ -248,6 +248,12 @@ export default function AdminCategoriesView() {
                   <Button
                     variant="destructive-outline"
                     size="sm"
+                    disabled={(category.listingCount ?? 0) > 0}
+                    title={
+                      (category.listingCount ?? 0) > 0
+                        ? "Categories with listings attached cannot be deleted"
+                        : "Delete category"
+                    }
                     onClick={() => setDeleteTarget(category)}
                   >
                     <Trash2 /> Delete

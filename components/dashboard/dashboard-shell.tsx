@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   ChevronRight,
-  CreditCard,
   FileCheck2,
   FolderTree,
   Heart,
@@ -31,6 +30,7 @@ import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { clearAuthToken } from "@/lib/api";
 import { Logo } from "@/components/logo";
+import NotificationBell from "@/components/dashboard/notification-bell";
 import { cn } from "@/lib/utils";
 
 export interface DashboardUser {
@@ -64,8 +64,8 @@ function navGroupsFor(role: DashboardUser["role"]): NavGroup[] {
         title: "Management",
         items: [
           { href: "/dashboard/admin/users", label: "Manage Users", icon: <Users className="size-4" /> },
-          { href: "/dashboard/admin/products", label: "Manage Products", icon: <Package className="size-4" /> },
-          { href: "/dashboard/admin/sellers", label: "Seller Requests", icon: <FileCheck2 className="size-4" /> },
+          { href: "/dashboard/admin/listings", label: "Manage Listings", icon: <Package className="size-4" /> },
+          { href: "/dashboard/admin/sellers", label: "Manage Sellers", icon: <FileCheck2 className="size-4" /> },
           { href: "/dashboard/admin/categories", label: "Categories", icon: <FolderTree className="size-4" /> },
           { href: "/dashboard/admin/reviews", label: "Reviews", icon: <Star className="size-4" /> },
         ],
@@ -91,24 +91,22 @@ function navGroupsFor(role: DashboardUser["role"]): NavGroup[] {
         title: "Store",
         items: [
           { href: "/dashboard/seller", label: "Overview", icon: <LayoutDashboard className="size-4" />, exact: true },
-          { href: "/dashboard/seller/add-product", label: "Add Product", icon: <PackagePlus className="size-4" /> },
-          { href: "/dashboard/seller/listings", label: "My Products", icon: <Store className="size-4" /> },
+          { href: "/dashboard/seller/listings/create", label: "Create Listing", icon: <PackagePlus className="size-4" /> },
+          { href: "/dashboard/seller/listings", label: "My Listings", icon: <Store className="size-4" /> },
           { href: "/dashboard/seller/manage", label: "Manage Listings", icon: <ListChecks className="size-4" /> },
         ],
       },
       {
         title: "Sales",
         items: [
-          { href: "/dashboard/seller/requests", label: "Buyer Requests", icon: <ShoppingBag className="size-4" /> },
-          { href: "/dashboard/seller/subscription", label: "Subscription", icon: <CreditCard className="size-4" /> },
+          { href: "/dashboard/seller/sales", label: "My Sales", icon: <ShoppingBag className="size-4" /> },
+          { href: "/dashboard/seller/purchases", label: "My Purchases", icon: <Package className="size-4" /> },
+          { href: "/dashboard/seller/payments", label: "Payment History", icon: <ReceiptText className="size-4" /> },
         ],
       },
       {
         title: "Account",
-        items: [
-          { href: "/dashboard/seller/profile", label: "Profile", icon: <UserCog className="size-4" /> },
-          { href: "/dashboard/seller/purchases", label: "My Purchases", icon: <Package className="size-4" /> },
-        ],
+        items: [{ href: "/dashboard/seller/profile", label: "Profile", icon: <UserCog className="size-4" /> }],
       },
     ];
   }
@@ -118,14 +116,16 @@ function navGroupsFor(role: DashboardUser["role"]): NavGroup[] {
       title: "Buyer",
       items: [
         { href: "/dashboard/user", label: "Overview", icon: <LayoutDashboard className="size-4" />, exact: true },
-        { href: "/dashboard/user/orders", label: "Purchase Requests", icon: <Package className="size-4" /> },
+        { href: "/dashboard/user/orders", label: "My Orders", icon: <Package className="size-4" /> },
+        { href: "/dashboard/user/reviews", label: "My Reviews", icon: <Star className="size-4" /> },
+        { href: "/dashboard/user/payments", label: "Payment History", icon: <ReceiptText className="size-4" /> },
         { href: "/dashboard/user/wishlist", label: "Wishlist", icon: <Heart className="size-4" /> },
         { href: "/dashboard/user/profile", label: "Profile", icon: <UserCog className="size-4" /> },
       ],
     },
     {
       title: "Grow with Lenden",
-      items: [{ href: "/become-seller", label: "Become a Seller", icon: <Tags className="size-4" /> }],
+      items: [{ href: "/dashboard/user/become-seller", label: "Become a Seller", icon: <Tags className="size-4" /> }],
     },
   ];
 }
@@ -205,10 +205,16 @@ export default function DashboardShell({
               "mt-2 rounded-xl px-3 py-2 text-[11px] font-semibold",
               user.sellerStatus === "approved"
                 ? "bg-emerald-500/15 text-emerald-300"
-                : "bg-amber-500/15 text-amber-300"
+                : user.sellerStatus === "suspended"
+                  ? "bg-red-500/15 text-red-300"
+                  : "bg-amber-500/15 text-amber-300"
             )}
           >
-            {user.sellerStatus === "approved" ? "Seller status: Approved" : "Seller status: Pending approval"}
+            {user.sellerStatus === "approved"
+              ? "Seller status: Approved"
+              : user.sellerStatus === "suspended"
+                ? "Seller status: Suspended"
+                : "Seller status: Pending approval"}
           </div>
         )}
       </div>
@@ -299,6 +305,7 @@ export default function DashboardShell({
               </p>
             </div>
             <div className="ml-auto flex items-center gap-2">
+              <NotificationBell />
               <Link
                 href="/"
                 className="hidden rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-surface sm:inline-block"
@@ -327,15 +334,26 @@ export default function DashboardShell({
             {user.role === "seller" && user.sellerStatus !== "approved" && (
               <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm text-amber-800 sm:flex-row sm:items-center sm:justify-between">
                 <p>
-                  <strong>Seller approval pending.</strong> Submit your verification details so an
-                  admin can approve your seller account and unlock product publishing.
+                  {user.sellerStatus === "suspended" ? (
+                    <>
+                      <strong>Seller account suspended.</strong> An administrator suspended your
+                      seller account. Your listings are hidden from the marketplace while suspended.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Seller approval pending.</strong> Submit your verification details so
+                      an admin can approve your seller account and unlock product publishing.
+                    </>
+                  )}
                 </p>
-                <Link
-                  href="/become-seller"
-                  className="shrink-0 rounded-xl bg-amber-500 px-3.5 py-2 text-center text-xs font-bold text-white transition hover:bg-amber-600"
-                >
-                  Complete Verification
-                </Link>
+                {user.sellerStatus !== "suspended" && (
+                  <Link
+                    href="/dashboard/user/become-seller"
+                    className="shrink-0 rounded-xl bg-amber-500 px-3.5 py-2 text-center text-xs font-bold text-white transition hover:bg-amber-600"
+                  >
+                    Complete Verification
+                  </Link>
+                )}
               </div>
             )}
             {children}

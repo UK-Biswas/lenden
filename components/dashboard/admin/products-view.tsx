@@ -8,7 +8,6 @@ import {
   Package,
   RefreshCw,
   Search,
-  ShieldAlert,
   Star,
   Trash2,
   XCircle,
@@ -50,6 +49,7 @@ export default function AdminProductsView() {
   const [searchInput, setSearchInput] = useState("");
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("");
+  const [condition, setCondition] = useState("");
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
 
@@ -67,6 +67,7 @@ export default function AdminProductsView() {
             q: query,
             status,
             category,
+            condition: condition || undefined,
             sort,
             page,
             limit: 10,
@@ -83,7 +84,7 @@ export default function AdminProductsView() {
     } finally {
       setLoading(false);
     }
-  }, [query, status, category, sort, page]);
+  }, [query, status, category, condition, sort, page]);
 
   useEffect(() => {
     Promise.resolve().then(load);
@@ -153,6 +154,7 @@ export default function AdminProductsView() {
     setQuery("");
     setStatus("all");
     setCategory("");
+    setCondition("");
     setSort("newest");
     setPage(1);
   }
@@ -163,11 +165,11 @@ export default function AdminProductsView() {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">Admin Dashboard</p>
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-            Manage Products
+            Manage Listings
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted">
             Review pending submissions, approve or reject listings, toggle featured placement and remove
-            inappropriate products.
+            inappropriate listings.
           </p>
         </div>
         <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)} disabled={loading}>
@@ -187,7 +189,7 @@ export default function AdminProductsView() {
               aria-label="Search listings"
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-3 lg:w-auto lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:w-auto lg:grid-cols-4">
             <Select
               value={status}
               onChange={(event) => {
@@ -214,6 +216,21 @@ export default function AdminProductsView() {
               {categories.map((item) => (
                 <option key={item._id} value={item._id}>
                   {item.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              value={condition}
+              onChange={(event) => {
+                setCondition(event.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by condition"
+            >
+              <option value="">All conditions</option>
+              {Object.entries(CONDITION_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
                 </option>
               ))}
             </Select>
@@ -254,7 +271,7 @@ export default function AdminProductsView() {
             <EmptyState
               icon={<Package className="size-6" />}
               title="No listings found"
-              description="No products match the current search, status, category or sort filters."
+              description="No listings match the current search, status, category, condition or sort filters."
               action={
                 <Button variant="outline" onClick={clearFilters}>
                   Clear Filters
@@ -268,7 +285,7 @@ export default function AdminProductsView() {
               <table className="w-full min-w-[1040px] text-left text-sm">
                 <thead className="bg-surface text-[11px] font-semibold uppercase tracking-wider text-muted">
                   <tr>
-                    <th className="px-5 py-3">Product</th>
+                    <th className="px-5 py-3">Listing</th>
                     <th className="px-5 py-3">Seller</th>
                     <th className="px-5 py-3">Category</th>
                     <th className="px-5 py-3">Price</th>
@@ -358,26 +375,6 @@ export default function AdminProductsView() {
                                   <XCircle /> Reject
                                 </Button>
                               </>
-                            )}
-                            {(listing.status === "approved" || listing.status === "sold") && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={isBusy}
-                                onClick={() => moderate(listing, "rejected")}
-                              >
-                                <ShieldAlert /> Reject
-                              </Button>
-                            )}
-                            {listing.status === "rejected" && (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                disabled={isBusy}
-                                onClick={() => moderate(listing, "approved")}
-                              >
-                                <CheckCircle2 /> Approve
-                              </Button>
                             )}
                             <Button
                               variant="outline"

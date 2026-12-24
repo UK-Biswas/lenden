@@ -6,7 +6,7 @@ export interface User {
   name: string;
   email: string;
   role: Role;
-  sellerStatus?: "pending" | "approved" | "rejected" | null;
+  sellerStatus?: "pending" | "approved" | "rejected" | "suspended" | null;
   isBanned?: boolean;
   phone?: string;
   address?: string;

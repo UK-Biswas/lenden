@@ -10,6 +10,7 @@ export default function SellerPurchasesPage() {
     <BuyerOrdersView
       title="My Purchases"
       description="Orders you placed as a buyer. Their payment, shipping and review actions work the same way as buyer orders."
+      detailBase="/dashboard/seller/purchases"
     />
   );
 }

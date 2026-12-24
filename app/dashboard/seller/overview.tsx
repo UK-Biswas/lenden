@@ -138,7 +138,7 @@ export default function SellerOverview() {
             sales analytics here.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/become-seller">
+            <Link href="/dashboard/user/become-seller">
               <Button variant="secondary">Complete Verification</Button>
             </Link>
             <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)}>
@@ -156,18 +156,32 @@ export default function SellerOverview() {
 
   const cards = [
     {
-      label: "Total Revenue",
-      value: formatBDT(stats.totalRevenue),
-      hint: "From paid orders",
-      icon: <Wallet className="size-5" />,
-      tone: "bg-emerald-100 text-emerald-600",
+      label: "Total Listings",
+      value: stats.totalListings,
+      hint: `${stats.activeListings} active / ${stats.pendingListings} pending / ${stats.soldListings} sold`,
+      icon: <Package className="size-5" />,
+      tone: "bg-secondary/10 text-secondary",
     },
     {
       label: "Active Listings",
       value: stats.activeListings,
-      hint: `${stats.pendingListings} pending review`,
+      hint: `${stats.pendingListings} pending, ${stats.soldListings} sold`,
       icon: <Package className="size-5" />,
-      tone: "bg-secondary/10 text-secondary",
+      tone: "bg-indigo-100 text-indigo-600",
+    },
+    {
+      label: "Total Orders Received",
+      value: stats.totalOrders,
+      hint: `${stats.pendingShipments} pending shipment${stats.pendingShipments === 1 ? "" : "s"}`,
+      icon: <ShoppingBag className="size-5" />,
+      tone: "bg-sky-100 text-sky-600",
+    },
+    {
+      label: "Total Sales Revenue",
+      value: formatBDT(stats.totalRevenue),
+      hint: "From paid orders",
+      icon: <Wallet className="size-5" />,
+      tone: "bg-emerald-100 text-emerald-600",
     },
     {
       label: "Pending Shipments",
@@ -201,7 +215,7 @@ export default function SellerOverview() {
           <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)}>
             <RefreshCw /> Refresh
           </Button>
-          <Link href="/dashboard/seller/add-product">
+          <Link href="/dashboard/seller/listings/create">
             <Button variant="secondary">
               <PackagePlus /> Add Product
             </Button>
@@ -209,7 +223,7 @@ export default function SellerOverview() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((card) => (
           <Card key={card.label} className="p-5">
             <div className="flex items-center justify-between">
@@ -288,10 +302,10 @@ export default function SellerOverview() {
       <Card className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-primary">Recent buyer requests</h2>
-            <p className="mt-0.5 text-xs text-muted">Latest orders across your listings</p>
+            <h2 className="text-base font-semibold text-primary">Recent Orders</h2>
+            <p className="mt-0.5 text-xs text-muted">Latest buyer orders across your listings</p>
           </div>
-          <Link href="/dashboard/seller/requests" className="text-xs font-semibold text-secondary hover:underline">
+          <Link href="/dashboard/seller/sales" className="text-xs font-semibold text-secondary hover:underline">
             View all requests
           </Link>
         </div>
@@ -303,7 +317,7 @@ export default function SellerOverview() {
               Once buyers place orders on your listings, they will appear here with payment and
               shipping status.
             </p>
-            <Link href="/dashboard/seller/add-product" className="mt-4">
+            <Link href="/dashboard/seller/listings/create" className="mt-4">
               <Button variant="secondary" size="sm">
                 Add a Product <ArrowRight />
               </Button>

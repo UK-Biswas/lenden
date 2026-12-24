@@ -120,18 +120,18 @@ export default function HeroBanner({
           )}
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/listings">
+            <Link href="/become-seller">
               <Button variant="accent" size="lg">
-                Browse Listings
+                Start Selling
               </Button>
             </Link>
-            <Link href="/become-seller">
+            <Link href="/listings">
               <Button
                 variant="outline"
                 size="lg"
                 className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white"
               >
-                Start Selling
+                Explore Listings
               </Button>
             </Link>
           </div>

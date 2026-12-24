@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   BadgeCheck,
+  Ban,
   CheckCircle2,
   Eye,
   FileText,
   RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
   Store,
   Users,
   XCircle,
@@ -39,7 +42,12 @@ type PendingDecision =
   | { kind: "application"; id: string; status: "approved" | "rejected"; name: string }
   | { kind: "seller"; id: string; status: "approved" | "rejected"; name: string };
 
-const STATUS_FILTERS = ["pending", "all", "approved", "rejected"];
+type SellerAction = {
+  type: "suspend" | "reactivate" | "ban" | "unban";
+  seller: AdminSeller;
+};
+
+const STATUS_FILTERS = ["pending", "all", "approved", "suspended", "rejected"];
 
 export default function AdminSellersView() {
   const [applications, setApplications] = useState<SellerApplication[]>([]);
@@ -56,6 +64,9 @@ export default function AdminSellersView() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detail, setDetail] = useState<SellerDetail | null>(null);
+
+  const [sellerAction, setSellerAction] = useState<SellerAction | null>(null);
+  const [actionWorking, setActionWorking] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -113,6 +124,35 @@ export default function AdminSellersView() {
       setDetailOpen(false);
     } finally {
       setDetailLoading(false);
+    }
+  }
+
+  async function confirmSellerAction() {
+    if (!sellerAction) return;
+    setActionWorking(true);
+    try {
+      const { type, seller } = sellerAction;
+      let res: { message: string };
+      if (type === "ban" || type === "unban") {
+        res = await apiFetch<{ message: string }>(`/api/admin/users/${seller._id}/ban`, {
+          method: "PATCH",
+          auth: true,
+          body: JSON.stringify({ isBanned: type === "ban" }),
+        });
+      } else {
+        res = await apiFetch<{ message: string }>(`/api/admin/sellers/${seller._id}/suspend`, {
+          method: "PATCH",
+          auth: true,
+          body: JSON.stringify({ suspended: type === "suspend" }),
+        });
+      }
+      toast.success(res.message || "Seller account updated");
+      setSellerAction(null);
+      setRefreshKey((k) => k + 1);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update seller account");
+    } finally {
+      setActionWorking(false);
     }
   }
 
@@ -424,6 +464,79 @@ export default function AdminSellersView() {
                               </Button>
                             </>
                           )}
+                          {seller.sellerStatus === "approved" && (
+                            <>
+                              <Button
+                                variant="destructive-outline"
+                                size="sm"
+                                onClick={() => setSellerAction({ type: "suspend", seller })}
+                              >
+                                <ShieldAlert /> Suspend
+                              </Button>
+                              <Button
+                                variant="destructive-outline"
+                                size="sm"
+                                onClick={() =>
+                                  setSellerAction({
+                                    type: seller.isBanned ? "unban" : "ban",
+                                    seller,
+                                  })
+                                }
+                              >
+                                {seller.isBanned ? (
+                                  <>
+                                    <ShieldCheck /> Unban
+                                  </>
+                                ) : (
+                                  <>
+                                    <Ban /> Ban
+                                  </>
+                                )}
+                              </Button>
+                            </>
+                          )}
+                          {seller.sellerStatus === "suspended" && (
+                            <>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setSellerAction({ type: "reactivate", seller })}
+                              >
+                                <BadgeCheck /> Reactivate
+                              </Button>
+                              <Button
+                                variant="destructive-outline"
+                                size="sm"
+                                onClick={() =>
+                                  setSellerAction({
+                                    type: seller.isBanned ? "unban" : "ban",
+                                    seller,
+                                  })
+                                }
+                              >
+                                {seller.isBanned ? (
+                                  <>
+                                    <ShieldCheck /> Unban
+                                  </>
+                                ) : (
+                                  <>
+                                    <Ban /> Ban
+                                  </>
+                                )}
+                              </Button>
+                            </>
+                          )}
+                          {seller.sellerStatus !== "approved" &&
+                            seller.sellerStatus !== "suspended" &&
+                            seller.isBanned && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setSellerAction({ type: "unban", seller })}
+                              >
+                                <ShieldCheck /> Unban
+                              </Button>
+                            )}
                         </div>
                       </td>
                     </tr>
@@ -454,6 +567,47 @@ export default function AdminSellersView() {
         confirmLabel={pending?.status === "approved" ? "Approve" : "Reject"}
         danger={pending?.status === "rejected"}
         loading={working}
+      />
+
+      <ConfirmDialog
+        open={Boolean(sellerAction)}
+        onClose={() => !actionWorking && setSellerAction(null)}
+        onConfirm={confirmSellerAction}
+        title={
+          sellerAction
+            ? sellerAction.type === "suspend"
+              ? `Suspend ${sellerAction.seller.businessName || sellerAction.seller.name}?`
+              : sellerAction.type === "reactivate"
+                ? `Reactivate ${sellerAction.seller.businessName || sellerAction.seller.name}?`
+                : sellerAction.type === "ban"
+                  ? `Ban ${sellerAction.seller.businessName || sellerAction.seller.name}?`
+                  : `Unban ${sellerAction.seller.businessName || sellerAction.seller.name}?`
+            : ""
+        }
+        description={
+          sellerAction
+            ? sellerAction.type === "suspend"
+              ? "The seller will lose dashboard access and all of their listings will be hidden from the marketplace until reactivated."
+              : sellerAction.type === "reactivate"
+                ? "The seller will regain approved seller access and their listings will become visible in the marketplace again."
+                : sellerAction.type === "ban"
+                  ? "The seller will be blocked from signing in and all of their listings will be hidden from the marketplace."
+                  : "The seller will be able to sign in and use their account again."
+            : ""
+        }
+        confirmLabel={
+          sellerAction
+            ? sellerAction.type === "suspend"
+              ? "Suspend Seller"
+              : sellerAction.type === "reactivate"
+                ? "Reactivate Seller"
+                : sellerAction.type === "ban"
+                  ? "Ban Seller"
+                  : "Unban Seller"
+            : ""
+        }
+        danger={sellerAction?.type === "suspend" || sellerAction?.type === "ban"}
+        loading={actionWorking}
       />
 
       <Modal

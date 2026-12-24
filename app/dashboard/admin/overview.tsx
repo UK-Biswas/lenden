@@ -17,13 +17,14 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type { AdminStats, PagedResponse } from "@/lib/admin-types";
+import { monthLabel } from "@/lib/admin-types";
 import { formatBDT, formatDate } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { statusTone, titleCase } from "@/lib/format";
-import { HorizontalBars } from "@/components/charts";
+import { BarChart, HorizontalBars } from "@/components/charts";
 import { ErrorState } from "@/components/states";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -138,7 +139,7 @@ export default function AdminOverview() {
 
   const quickLinks = [
     { href: "/dashboard/admin/sellers", label: "Review seller requests", icon: <FileCheck2 className="size-4" /> },
-    { href: "/dashboard/admin/products", label: "Moderate pending listings", icon: <Package className="size-4" /> },
+    { href: "/dashboard/admin/listings", label: "Moderate pending listings", icon: <Package className="size-4" /> },
     { href: "/dashboard/admin/users", label: "Manage users", icon: <Users className="size-4" /> },
     { href: "/dashboard/admin/analytics", label: "Platform statistics", icon: <BarChart3 className="size-4" /> },
   ];
@@ -178,6 +179,49 @@ export default function AdminOverview() {
             <p className="mt-0.5 text-xs font-medium text-muted">{card.label}</p>
           </Card>
         ))}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card className="p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-primary">Monthly listings trend</h2>
+              <p className="mt-0.5 text-xs text-muted">Listings created per month (last 12 months)</p>
+            </div>
+            <Badge variant="secondary">MongoDB aggregation</Badge>
+          </div>
+          <div className="mt-5">
+            <BarChart
+              data={(stats.monthlyListings || []).map((row) => ({
+                label: monthLabel(row.month),
+                value: row.listings,
+              }))}
+              format={(value) => `${value} listing${value === 1 ? "" : "s"}`}
+              color="var(--secondary)"
+              emptyLabel="No listings created yet"
+            />
+          </div>
+        </Card>
+        <Card className="p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-primary">Monthly orders trend</h2>
+              <p className="mt-0.5 text-xs text-muted">Orders placed per month (last 12 months)</p>
+            </div>
+            <Badge variant="secondary">MongoDB aggregation</Badge>
+          </div>
+          <div className="mt-5">
+            <BarChart
+              data={(stats.monthlyOrders || []).map((row) => ({
+                label: monthLabel(row.month),
+                value: row.orders,
+              }))}
+              format={(value) => `${value} order${value === 1 ? "" : "s"}`}
+              color="var(--accent)"
+              emptyLabel="No orders placed yet"
+            />
+          </div>
+        </Card>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">

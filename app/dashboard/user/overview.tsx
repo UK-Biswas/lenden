@@ -97,19 +97,19 @@ export default function BuyerOverview() {
 
   const cards = [
     {
-      label: "Purchase Requests",
+      label: "Total Orders Placed",
       value: stats.totalOrders,
       icon: <Package className="size-5" />,
       tone: "bg-secondary/10 text-secondary",
     },
     {
-      label: "Total Spent",
+      label: "Total Amount Spent",
       value: formatBDT(stats.totalSpent),
       icon: <Wallet className="size-5" />,
       tone: "bg-emerald-100 text-emerald-600",
     },
     {
-      label: "Wishlist Items",
+      label: "Wishlist Count",
       value: stats.wishlistCount,
       icon: <Heart className="size-5" />,
       tone: "bg-rose-100 text-rose-500",
@@ -200,11 +200,17 @@ export default function BuyerOverview() {
               </Link>
               <Link href="/dashboard/user/orders">
                 <Button variant="outline" className="w-full justify-between">
-                  <span className="inline-flex items-center gap-2"><Package className="size-4" /> Purchase Requests</span>
+                  <span className="inline-flex items-center gap-2"><Package className="size-4" /> My Orders</span>
                   <ArrowRight className="size-4" />
                 </Button>
               </Link>
-              <Link href="/become-seller">
+              <Link href="/dashboard/user/reviews">
+                <Button variant="outline" className="w-full justify-between">
+                  <span className="inline-flex items-center gap-2"><Star className="size-4" /> My Reviews</span>
+                  <ArrowRight className="size-4" />
+                </Button>
+              </Link>
+              <Link href="/dashboard/user/become-seller">
                 <Button variant="outline" className="w-full justify-between">
                   <span className="inline-flex items-center gap-2"><Star className="size-4" /> Become a Seller</span>
                   <ArrowRight className="size-4" />
@@ -218,7 +224,7 @@ export default function BuyerOverview() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-primary">Recent purchase requests</h2>
+            <h2 className="text-base font-semibold text-primary">Recent Orders</h2>
             <Link href="/dashboard/user/orders" className="text-xs font-semibold text-secondary hover:underline">
               View all
             </Link>
@@ -251,9 +257,9 @@ export default function BuyerOverview() {
 
         <Card className="p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-primary">Your recent reviews</h2>
-            <Link href="/dashboard/user/orders" className="text-xs font-semibold text-secondary hover:underline">
-              Review orders
+            <h2 className="text-base font-semibold text-primary">Recent Reviews</h2>
+            <Link href="/dashboard/user/reviews" className="text-xs font-semibold text-secondary hover:underline">
+              View all reviews
             </Link>
           </div>
           {stats.recentReviews.length === 0 ? (

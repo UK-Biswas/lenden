@@ -30,7 +30,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const FILTERS = ["all", "pending", "confirmed", "shipped", "delivered", "cancelled", "refunded"];
 
-export default function SellerRequestsView() {
+export default function SellerRequestsView({
+  title = "Buyer Requests",
+  description = "Review orders on your listings, ship paid orders and mark deliveries complete.",
+}: {
+  title?: string;
+  description?: string;
+}) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [pendingApproval, setPendingApproval] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -117,7 +123,7 @@ export default function SellerRequestsView() {
         <div className="mb-6">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">Seller Dashboard</p>
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-            Buyer Requests
+            {title}
           </h1>
         </div>
         <Card className="p-6 sm:p-8">
@@ -131,7 +137,7 @@ export default function SellerRequestsView() {
             Complete your seller verification so an admin can approve your account. Once approved,
             buyers can order your listings and their requests will appear here.
           </p>
-          <Link href="/become-seller" className="mt-5 inline-block">
+          <Link href="/dashboard/user/become-seller" className="mt-5 inline-block">
             <Button variant="secondary">Complete Verification</Button>
           </Link>
         </Card>
@@ -145,11 +151,9 @@ export default function SellerRequestsView() {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">Seller Dashboard</p>
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-            Buyer Requests
+            {title}
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-muted">
-            Review orders on your listings, ship paid orders and mark deliveries complete.
-          </p>
+          <p className="mt-1.5 max-w-2xl text-sm text-muted">{description}</p>
         </div>
         <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)}>
           <RefreshCw /> Refresh
@@ -196,7 +200,7 @@ export default function SellerRequestsView() {
             }
             action={
               orders.length === 0 ? (
-                <Link href="/dashboard/seller/add-product">
+                <Link href="/dashboard/seller/listings/create">
                   <Button variant="secondary">Add a Product</Button>
                 </Link>
               ) : (

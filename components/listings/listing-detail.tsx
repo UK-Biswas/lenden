@@ -460,11 +460,6 @@ export default function ListingDetail({ id }: { id: string }) {
             {seller?.businessDescription && (
               <p className="mt-3 text-sm leading-6 text-muted">{seller.businessDescription}</p>
             )}
-            {seller?.address && (
-              <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted">
-                <MapPin className="size-3.5" /> {seller.address}
-              </p>
-            )}
             <div className="mt-4 flex items-center gap-2 border-t border-border pt-4 text-xs text-muted">
               <Store className="size-4 text-secondary" />
               Approved Lenden seller

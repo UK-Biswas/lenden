@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BadgeCheck,
@@ -48,6 +49,7 @@ interface MeResponse {
 }
 
 export default function BecomeSellerForm() {
+  const router = useRouter();
   const { data: session, isPending: sessionPending } = authClient.useSession();
 
   const [me, setMe] = useState<MeResponse["user"] | null>(null);
@@ -88,6 +90,12 @@ export default function BecomeSellerForm() {
   useEffect(() => {
     if (session) Promise.resolve().then(load);
   }, [session, load, refreshKey]);
+
+  useEffect(() => {
+    if (!loading && me?.role === "seller" && me?.sellerStatus === "approved") {
+      router.replace("/dashboard/seller");
+    }
+  }, [loading, me, router]);
 
   async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -281,7 +289,7 @@ export default function BecomeSellerForm() {
                 admin before appearing publicly.
               </p>
               <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-                <Link href="/dashboard/seller/add-product">
+                <Link href="/dashboard/seller/listings/create">
                   <Button variant="secondary">
                     Add Your First Product <ArrowRight />
                   </Button>

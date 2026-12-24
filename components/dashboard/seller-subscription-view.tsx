@@ -131,7 +131,7 @@ export default function SellerSubscriptionView() {
                   : "Complete your seller verification and wait for an administrator to approve your account. Once approved, your seller access becomes active."}
               </p>
               <div className="mt-5 flex flex-wrap gap-2.5">
-                <Link href="/dashboard/seller/add-product">
+                <Link href="/dashboard/seller/listings/create">
                   <Button variant="accent" disabled={!approved}>
                     Add Product
                   </Button>
