@@ -64,6 +64,7 @@ export default function SocialButtons({
   }, []);
 
   async function handleSocial(provider: Provider) {
+    if (loading !== null) return;
     if (!available?.[provider]) {
       const message = `${provider === "google" ? "Google" : "Facebook"} sign-in is not configured yet. Contact the site administrator.`;
       toast.error(message);
@@ -90,25 +91,34 @@ export default function SocialButtons({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <button
-        type="button"
-        onClick={() => handleSocial("google")}
-        disabled={loading !== null}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white px-3 text-sm font-semibold text-foreground transition hover:bg-surface disabled:opacity-60 cursor-pointer"
-      >
-        {loading === "google" ? <Loader2 className="size-4 animate-spin" /> : <GoogleIcon />}
-        {label} Google
-      </button>
-      <button
-        type="button"
-        onClick={() => handleSocial("facebook")}
-        disabled={loading !== null}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white px-3 text-sm font-semibold text-foreground transition hover:bg-surface disabled:opacity-60 cursor-pointer"
-      >
-        {loading === "facebook" ? <Loader2 className="size-4 animate-spin" /> : <FacebookIcon />}
-        {label} Facebook
-      </button>
+    <div>
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => handleSocial("google")}
+          disabled={loading !== null || available === null}
+          aria-busy={loading === "google"}
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white px-3 text-sm font-semibold text-foreground transition hover:bg-surface disabled:opacity-60 cursor-pointer"
+        >
+          {loading === "google" ? <Loader2 className="size-4 animate-spin" /> : <GoogleIcon />}
+          {label} Google
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSocial("facebook")}
+          disabled={loading !== null || available === null}
+          aria-busy={loading === "facebook"}
+          title="Facebook login is available for buyer accounts only"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white px-3 text-sm font-semibold text-foreground transition hover:bg-surface disabled:opacity-60 cursor-pointer"
+        >
+          {loading === "facebook" ? <Loader2 className="size-4 animate-spin" /> : <FacebookIcon />}
+          {label} Facebook
+        </button>
+      </div>
+      <p className="mt-2 text-center text-[11px] leading-4 text-muted">
+        Facebook login is available for buyer accounts only. Sellers and admins should sign in with
+        email.
+      </p>
     </div>
   );
 }

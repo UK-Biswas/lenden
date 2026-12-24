@@ -3,22 +3,27 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, ShieldCheck, ShoppingBag, Store } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  ShoppingBag,
+  Store,
+} from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { clearAuthToken } from "@/lib/api";
-import { dashboardForRole, safeRedirectPath } from "@/lib/roles";
+import { safeRedirectPath } from "@/lib/roles";
 import SocialButtons from "@/components/auth/social-buttons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card } from "@/components/ui/card";
 
-export const DEMO_ACCOUNTS = [
-  { label: "Buyer", email: "buyer@lenden.com", password: "Buyer@123" },
-  { label: "Seller", email: "seller@lenden.com", password: "Seller@123" },
-  { label: "Admin", email: "admin@lenden.com", password: "Admin@123" },
-];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginForm() {
   const router = useRouter();
@@ -29,43 +34,64 @@ export default function LoginForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => {
+    const code = searchParams.get("error");
+    const description = searchParams.get("error_description");
+    if (!code && !description) return "";
+    if (description?.trim()) return description.trim().slice(0, 240);
+    if (code === "access_denied") return "Social sign-in was cancelled.";
+    if (code === "account_not_linked") {
+      return "This email already has an account. Please sign in with your email and password instead.";
+    }
+    return "Sign-in could not be completed. Please try again.";
+  });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (loading) return;
     setError("");
-    if (!email.trim() || !password) {
-      setError("Please enter your email and password.");
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError("Email address is required.");
+      return;
+    }
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+    if (!password) {
+      setError("Password is required.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
       return;
     }
     setLoading(true);
     try {
       const result = await authClient.signIn.email({
-        email: email.trim(),
+        email: trimmedEmail,
         password,
         rememberMe: true,
       });
       if (result?.error) {
-        setError(result.error.message || "Invalid email or password");
+        const message = result.error.message || "Invalid email or password.";
+        setError(message);
+        toast.error(message);
         return;
       }
+      setPassword("");
       clearAuthToken();
-      const role = (result?.data?.user as { role?: string } | undefined)?.role;
       toast.success("Welcome back to Lenden!");
-      router.push(safeRedirect || dashboardForRole(role));
+      router.push(safeRedirect || "/");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed. Please try again.");
+      const message = err instanceof Error ? err.message : "Login failed. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
-  }
-
-  function fillDemo(account: (typeof DEMO_ACCOUNTS)[number]) {
-    setEmail(account.email);
-    setPassword(account.password);
-    setError("");
-    toast.info(`${account.label} demo credentials filled`);
   }
 
   return (
@@ -120,12 +146,16 @@ export default function LoginForm() {
 
           <div className="mt-7">
             <SocialButtons callbackURL={safeRedirect || "/"} label="Sign in with" />
+            <p className="mt-2.5 text-center text-[11px] leading-4 text-muted">
+              Facebook sign-in is for buyer accounts only. Sellers and admins should sign in with
+              email and password.
+            </p>
             <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-muted">
               <span className="h-px flex-1 bg-border" /> or continue with email <span className="h-px flex-1 bg-border" />
             </div>
           </div>
 
-          <form onSubmit={submit} className="space-y-4" noValidate>
+          <form onSubmit={submit} className="space-y-4" noValidate aria-busy={loading}>
             <div>
               <Label htmlFor="login-email">Email address</Label>
               <div className="relative">
@@ -135,9 +165,14 @@ export default function LoginForm() {
                   type="email"
                   autoComplete="email"
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (error) setError("");
+                  }}
                   placeholder="you@example.com"
                   className="pl-9"
+                  disabled={loading}
+                  aria-invalid={Boolean(error)}
                   required
                 />
               </div>
@@ -151,9 +186,14 @@ export default function LoginForm() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (error) setError("");
+                  }}
                   placeholder="Enter your password"
                   className="px-9"
+                  disabled={loading}
+                  aria-invalid={Boolean(error)}
                   required
                 />
                 <button
@@ -168,38 +208,34 @@ export default function LoginForm() {
             </div>
 
             {error && (
-              <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700" role="alert">
+              <p
+                className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
+                role="alert"
+                aria-live="polite"
+              >
                 {error}
               </p>
             )}
 
-            <Button type="submit" variant="secondary" size="lg" className="w-full" disabled={loading}>
-              {loading ? "Signing in..." : "Sign In"} <ArrowRight />
+            <Button
+              type="submit"
+              variant="secondary"
+              size="lg"
+              className="w-full"
+              disabled={loading}
+              aria-busy={loading}
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" /> Signing in...
+                </>
+              ) : (
+                <>
+                  Sign In <ArrowRight />
+                </>
+              )}
             </Button>
           </form>
-
-          <Card className="mt-6 border-dashed bg-surface/60 p-4 shadow-none">
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
-              <CheckCircle2 className="size-3.5 text-secondary" /> Seeded test accounts
-            </p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              {DEMO_ACCOUNTS.map((account) => (
-                <button
-                  key={account.email}
-                  type="button"
-                  onClick={() => fillDemo(account)}
-                  className="rounded-xl border border-border bg-white px-3 py-2 text-left text-xs transition hover:border-accent hover:bg-surface-2 cursor-pointer"
-                >
-                  <span className="block font-semibold text-primary">{account.label}</span>
-                  <span className="block truncate text-[10px] text-muted">{account.email}</span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-2.5 text-[11px] leading-4 text-muted">
-              Click a role to fill the default credentials, then press Sign In. Change default
-              passwords before production use.
-            </p>
-          </Card>
         </div>
       </div>
     </div>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Eye, EyeOff, Lock, Mail, ShoppingBag, Store, User } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Image as ImageIcon, Lock, Mail, ShoppingBag, Store, User } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { clearAuthToken } from "@/lib/api";
@@ -25,6 +25,7 @@ export default function RegisterForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [businessName, setBusinessName] = useState("");
+  const [profileImage, setProfileImage] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -44,12 +45,16 @@ export default function RegisterForm() {
       setError("Please enter a valid email address.");
       return;
     }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+    if (profileImage.trim() && !/^https?:\/\/\S+$/i.test(profileImage.trim())) {
+      setError("Profile image must be a valid URL starting with http:// or https://.");
       return;
     }
-    if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-      setError("Password must include at least one letter and one number.");
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters long.");
+      return;
+    }
+    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password)) {
+      setError("Password must include at least one uppercase and one lowercase letter.");
       return;
     }
     if (password !== confirmPassword) {
@@ -66,6 +71,7 @@ export default function RegisterForm() {
         role,
       };
       if (mode === "sell" && businessName.trim()) payload.businessName = businessName.trim();
+      if (profileImage.trim()) payload.profileImage = profileImage.trim();
 
       const result = await authClient.signUp.email(
         payload as Parameters<typeof authClient.signUp.email>[0]
@@ -168,10 +174,22 @@ export default function RegisterForm() {
           )}
 
           <div className="mt-7">
-            <SocialButtons callbackURL={safeRedirect || "/"} label="Sign up with" />
-            <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-muted">
-              <span className="h-px flex-1 bg-border" /> or sign up with email <span className="h-px flex-1 bg-border" />
-            </div>
+            {mode === "buy" ? (
+              <>
+                <SocialButtons callbackURL={safeRedirect || "/"} label="Sign up with" />
+                <p className="mt-2.5 text-center text-[11px] leading-4 text-muted">
+                  Social sign-up is for buyer accounts only, including Facebook.
+                </p>
+                <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-muted">
+                  <span className="h-px flex-1 bg-border" /> or sign up with email <span className="h-px flex-1 bg-border" />
+                </div>
+              </>
+            ) : (
+              <div className="mb-6 rounded-xl border border-secondary/20 bg-surface-2 px-4 py-3 text-xs leading-5 text-secondary">
+                Seller accounts are created with the email form below so we can verify your
+                business details. Social sign-up (including Facebook) is available for buyers only.
+              </div>
+            )}
           </div>
 
           <form onSubmit={submit} className="space-y-4" noValidate>
@@ -224,6 +242,24 @@ export default function RegisterForm() {
               </div>
             )}
 
+            <div>
+              <Label htmlFor="register-image">Profile image URL (optional)</Label>
+              <div className="relative">
+                <ImageIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                <Input
+                  id="register-image"
+                  type="url"
+                  value={profileImage}
+                  onChange={(event) => setProfileImage(event.target.value)}
+                  placeholder="https://example.com/avatar.jpg"
+                  className="pl-9"
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-muted">
+                Add a profile photo URL now, or upload one later from Profile Settings.
+              </p>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="register-password">Password</Label>
@@ -235,7 +271,7 @@ export default function RegisterForm() {
                     autoComplete="new-password"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    placeholder="8+ chars, letter & number"
+                    placeholder="6+ chars, upper & lowercase"
                     className="px-9"
                     required
                   />
