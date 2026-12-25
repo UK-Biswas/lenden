@@ -56,7 +56,7 @@ export default function LoginForm({ testAccounts = [] }: { testAccounts?: TestAc
     setEmail(account.email);
     setPassword(account.password);
     setError("");
-    toast.success(`${account.role} test account filled. Press Sign In to continue.`);
+    toast.success(`${account.role} account filled. Press Sign In to continue.`);
   }
 
   async function submit(event: React.FormEvent) {
@@ -248,20 +248,21 @@ export default function LoginForm({ testAccounts = [] }: { testAccounts?: TestAc
 
           {testAccounts.length > 0 && (
             <section
-              aria-label="Development test accounts"
+              aria-label="DEMO test accounts (development only)"
               className="mt-7 rounded-2xl border border-dashed border-secondary/30 bg-surface/70 p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-secondary">
-                  Development test accounts
+                  DEMO test accounts
                 </p>
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
                   Development only
                 </span>
               </div>
               <p className="mt-1.5 text-[11px] leading-4 text-muted">
-                Seeded test accounts with hashed passwords. Click one to autofill the login form.
-                This panel is disabled in production builds.
+                Demo accounts seeded with scrypt-hashed passwords. Click one to autofill the login
+                form. This panel is disabled in production builds and contains no real user
+                credentials.
               </p>
               <ul className="mt-3 grid gap-2">
                 {testAccounts.map((account) => (

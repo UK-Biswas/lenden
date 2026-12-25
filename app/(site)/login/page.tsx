@@ -7,13 +7,13 @@ export const metadata: Metadata = {
   description: "Sign in to your Lenden.com account.",
 };
 
-// Development-only seeded test accounts. Never sent to production clients.
+// Development-only seeded DEMO test accounts. Never sent to production clients.
 const DEVELOPMENT_TEST_ACCOUNTS: TestAccount[] =
   process.env.NODE_ENV !== "production"
     ? [
-        { role: "Buyer (test)", email: "buyer@lenden.com", password: "Buyer@123" },
-        { role: "Seller (test)", email: "seller@lenden.com", password: "Seller@123" },
-        { role: "Admin (test)", email: "admin@lenden.com", password: "Admin@123" },
+        { role: "DEMO Buyer", email: "buyer@lenden.com", password: "Buyer@123" },
+        { role: "DEMO Seller", email: "seller@lenden.com", password: "Seller@123" },
+        { role: "DEMO Admin", email: "admin@lenden.com", password: "Admin@123" },
       ]
     : [];
 
