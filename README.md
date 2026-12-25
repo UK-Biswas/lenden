@@ -226,15 +226,15 @@ Never commit `.env` files. See `client/.env.example` and `server/.env.example` f
 - `IMGBB_API_KEY`
 - `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.1-flash-lite`, automatic fallback to `gemini-3.5-flash-lite`) - backend only
 
-## Seeded Test Accounts (development only)
+## DEMO Test Accounts (development only)
 
-Initialization seeds these dedicated test accounts only when missing (defaults are shown below; override hashed seed values via the server environment variables if needed). Passwords are stored only as scrypt hashes (never plaintext) in the `account` collection. In non-production builds the login page lists these test accounts with a one-click autofill option; production builds never render that panel or receive the credentials. Real users' credentials are never displayed. Replace or remove these test accounts before any real deployment:
+Initialization seeds these dedicated DEMO test accounts only when missing (defaults are shown below; override hashed seed values via the server environment variables if needed). Passwords are stored only as scrypt hashes (never plaintext) in the `account` collection. In non-production builds the login page displays a clearly labeled "DEMO test accounts" panel with this email/password list and a one-click autofill option; production builds never render that panel or receive the credentials. Real users' credentials are never displayed. Replace or remove these DEMO accounts before any real deployment:
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Admin | `admin@lenden.com` | `Admin@123` |
-| Buyer | `buyer@lenden.com` | `Buyer@123` |
-| Seller (approved) | `seller@lenden.com` | `Seller@123` |
+| DEMO Admin | `admin@lenden.com` | `Admin@123` |
+| DEMO Buyer | `buyer@lenden.com` | `Buyer@123` |
+| DEMO Seller (approved) | `seller@lenden.com` | `Seller@123` |
 
 Change these credentials for any real deployment.
 
