@@ -26,6 +26,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/states";
+import OrderStatusTracker from "@/components/dashboard/order-status-tracker";
 
 const FILTERS = ["all", "pending", "confirmed", "shipped", "delivered", "cancelled", "refunded"];
 
@@ -332,6 +333,10 @@ export default function BuyerOrdersView({
                       Payment: {titleCase(order.paymentStatus)}
                     </Badge>
                   </div>
+                </div>
+
+                <div className="p-4 pb-0 sm:p-5 sm:pb-0">
+                  <OrderStatusTracker status={order.status} />
                 </div>
 
                 <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[1.15fr_0.85fr]">

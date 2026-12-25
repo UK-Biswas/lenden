@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
+import OrderStatusTracker from "@/components/dashboard/order-status-tracker";
 
 function paymentOrderId(payment: Payment) {
   return typeof payment.orderId === "string" ? payment.orderId : payment.orderId?._id || "";
@@ -222,6 +223,7 @@ export default function OrderDetailView({
           <h1 className="mt-1.5 flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
             <Package className="size-6" /> Order {order._id.slice(-8)}
           </h1>
+          <p className="mt-2 font-mono text-[11px] text-muted">Order ID: {order._id}</p>
           <p className="mt-1.5 text-sm text-muted">
             Full summary of your purchase request, payment and delivery timeline.
           </p>
@@ -230,6 +232,8 @@ export default function OrderDetailView({
           <RefreshCw /> Refresh
         </Button>
       </div>
+
+      <OrderStatusTracker status={order.status} />
 
       <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
         <Card className="p-5 sm:p-6">
