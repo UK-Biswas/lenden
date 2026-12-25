@@ -1,11 +1,11 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
-type Provider = "google" | "facebook";
+type Provider = "google";
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
@@ -28,12 +28,6 @@ const GoogleIcon = () => (
   </svg>
 );
 
-const FacebookIcon = () => (
-  <svg viewBox="0 0 24 24" className="size-4" fill="#1877F2" aria-hidden="true">
-    <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.91 3.77-3.91 1.09 0 2.23.2 2.23.2v2.46h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.44 2.91h-2.34V22c4.78-.76 8.45-4.92 8.45-9.94z" />
-  </svg>
-);
-
 export default function SocialButtons({
   callbackURL = "/",
   label = "Continue",
@@ -43,20 +37,18 @@ export default function SocialButtons({
   label?: string;
   onUnavailable?: (provider: Provider) => void;
 }) {
-  const [available, setAvailable] = useState<Record<Provider, boolean> | null>(null);
-  const [loading, setLoading] = useState<Provider | null>(null);
+  const [available, setAvailable] = useState<boolean | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
     fetch("/api/auth/providers")
       .then((res) => res.json())
       .then((data) => {
-        if (active) {
-          setAvailable({ google: Boolean(data.google), facebook: Boolean(data.facebook) });
-        }
+        if (active) setAvailable(Boolean(data.google));
       })
       .catch(() => {
-        if (active) setAvailable({ google: false, facebook: false });
+        if (active) setAvailable(false);
       });
     return () => {
       active = false;
@@ -64,61 +56,41 @@ export default function SocialButtons({
   }, []);
 
   async function handleSocial(provider: Provider) {
-    if (loading !== null) return;
-    if (!available?.[provider]) {
-      const message = `${provider === "google" ? "Google" : "Facebook"} sign-in is not configured yet. Contact the site administrator.`;
-      toast.error(message);
+    if (loading) return;
+    if (!available) {
+      toast.error("Google sign-in is not configured yet. Contact the site administrator.");
       onUnavailable?.(provider);
       return;
     }
-    setLoading(provider);
+    setLoading(true);
     try {
       const result = await authClient.signIn.social({
         provider,
         callbackURL,
       });
       if (result?.error) {
-        toast.error(result.error.message || `Could not start ${provider} sign-in`);
-        setLoading(null);
+        toast.error(result.error.message || "Could not start Google sign-in");
+        setLoading(false);
         return;
       }
       const url = result?.data?.url;
       if (url) window.location.href = url;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : `Could not start ${provider} sign-in`);
-      setLoading(null);
+      toast.error(error instanceof Error ? error.message : "Could not start Google sign-in");
+      setLoading(false);
     }
   }
 
   return (
-    <div>
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={() => handleSocial("google")}
-          disabled={loading !== null || available === null}
-          aria-busy={loading === "google"}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white px-3 text-sm font-semibold text-foreground transition hover:bg-surface disabled:opacity-60 cursor-pointer"
-        >
-          {loading === "google" ? <Loader2 className="size-4 animate-spin" /> : <GoogleIcon />}
-          {label} Google
-        </button>
-        <button
-          type="button"
-          onClick={() => handleSocial("facebook")}
-          disabled={loading !== null || available === null}
-          aria-busy={loading === "facebook"}
-          title="Facebook login is available for buyer accounts only"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white px-3 text-sm font-semibold text-foreground transition hover:bg-surface disabled:opacity-60 cursor-pointer"
-        >
-          {loading === "facebook" ? <Loader2 className="size-4 animate-spin" /> : <FacebookIcon />}
-          {label} Facebook
-        </button>
-      </div>
-      <p className="mt-2 text-center text-[11px] leading-4 text-muted">
-        Facebook login is available for buyer accounts only. Sellers and admins should sign in with
-        email.
-      </p>
-    </div>
+    <button
+      type="button"
+      onClick={() => handleSocial("google")}
+      disabled={loading || available === null}
+      aria-busy={loading}
+      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-white px-3 text-sm font-semibold text-foreground transition hover:bg-surface disabled:opacity-60 cursor-pointer"
+    >
+      {loading ? <Loader2 className="size-4 animate-spin" /> : <GoogleIcon />}
+      {label} Google
+    </button>
   );
 }

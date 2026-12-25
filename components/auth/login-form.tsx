@@ -25,7 +25,13 @@ import { Label } from "@/components/ui/label";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export default function LoginForm() {
+export type TestAccount = {
+  role: string;
+  email: string;
+  password: string;
+};
+
+export default function LoginForm({ testAccounts = [] }: { testAccounts?: TestAccount[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const safeRedirect = safeRedirectPath(searchParams.get("redirect"));
@@ -45,6 +51,13 @@ export default function LoginForm() {
     }
     return "Sign-in could not be completed. Please try again.";
   });
+
+  function autofillTestAccount(account: TestAccount) {
+    setEmail(account.email);
+    setPassword(account.password);
+    setError("");
+    toast.success(`${account.role} test account filled. Press Sign In to continue.`);
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -146,10 +159,6 @@ export default function LoginForm() {
 
           <div className="mt-7">
             <SocialButtons callbackURL={safeRedirect || "/"} label="Sign in with" />
-            <p className="mt-2.5 text-center text-[11px] leading-4 text-muted">
-              Facebook sign-in is for buyer accounts only. Sellers and admins should sign in with
-              email and password.
-            </p>
             <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-muted">
               <span className="h-px flex-1 bg-border" /> or continue with email <span className="h-px flex-1 bg-border" />
             </div>
@@ -236,6 +245,45 @@ export default function LoginForm() {
               )}
             </Button>
           </form>
+
+          {testAccounts.length > 0 && (
+            <section
+              aria-label="Development test accounts"
+              className="mt-7 rounded-2xl border border-dashed border-secondary/30 bg-surface/70 p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-secondary">
+                  Development test accounts
+                </p>
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+                  Development only
+                </span>
+              </div>
+              <p className="mt-1.5 text-[11px] leading-4 text-muted">
+                Seeded test accounts with hashed passwords. Click one to autofill the login form.
+                This panel is disabled in production builds.
+              </p>
+              <ul className="mt-3 grid gap-2">
+                {testAccounts.map((account) => (
+                  <li key={account.email}>
+                    <button
+                      type="button"
+                      onClick={() => autofillTestAccount(account)}
+                      disabled={loading}
+                      className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-white px-3 py-2.5 text-left text-xs transition hover:border-secondary hover:bg-surface-2 disabled:opacity-60 cursor-pointer"
+                    >
+                      <span className="font-semibold text-primary">{account.role}</span>
+                      <span className="min-w-0 flex-1 truncate text-muted">{account.email}</span>
+                      <span className="rounded-md bg-surface-2 px-2 py-1 font-mono text-[11px] text-primary">
+                        {account.password}
+                      </span>
+                      <span className="font-semibold text-secondary">Autofill</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </div>
     </div>

@@ -178,7 +178,8 @@ export default function RegisterForm() {
               <>
                 <SocialButtons callbackURL={safeRedirect || "/"} label="Sign up with" />
                 <p className="mt-2.5 text-center text-[11px] leading-4 text-muted">
-                  Social sign-up is for buyer accounts only, including Facebook.
+                  Google sign-up is for buyer accounts only. Sellers and admins should sign up with
+                  email.
                 </p>
                 <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-muted">
                   <span className="h-px flex-1 bg-border" /> or sign up with email <span className="h-px flex-1 bg-border" />
@@ -187,7 +188,7 @@ export default function RegisterForm() {
             ) : (
               <div className="mb-6 rounded-xl border border-secondary/20 bg-surface-2 px-4 py-3 text-xs leading-5 text-secondary">
                 Seller accounts are created with the email form below so we can verify your
-                business details. Social sign-up (including Facebook) is available for buyers only.
+                business details. Google sign-up is available for buyers only.
               </div>
             )}
           </div>

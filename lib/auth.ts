@@ -1,4 +1,4 @@
-import { betterAuth } from "better-auth";
+﻿import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { jwt } from "better-auth/plugins";
 import { APIError } from "better-auth/api";
@@ -15,8 +15,8 @@ function isOAuthCallback(context: AuthHookContext) {
   return context?.path === "/callback/:id";
 }
 
-function isOAuthCallbackFrom(context: AuthHookContext, provider: string) {
-  return isOAuthCallback(context) && context?.params?.id === provider;
+function isStrongPassword(password: string) {
+  return password.length >= 6 && /[a-z]/.test(password) && /[A-Z]/.test(password);
 }
 
 const appUrl = (
@@ -29,19 +29,13 @@ const authBaseUrl = (process.env.BETTER_AUTH_URL || appUrl).replace(/\/+$/, "");
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-const facebookClientId = process.env.FACEBOOK_CLIENT_ID?.trim();
-const facebookClientSecret = process.env.FACEBOOK_CLIENT_SECRET?.trim();
 
-// Only register a provider when both credentials exist so Better Auth does not
-// warn on startup or advertise providers that cannot complete OAuth.
-const socialProviders = {
-  ...(googleClientId && googleClientSecret
+// Only register Google when both credentials exist so Better Auth does not
+// warn on startup or advertise a provider that cannot complete OAuth.
+const socialProviders =
+  googleClientId && googleClientSecret
     ? { google: { clientId: googleClientId, clientSecret: googleClientSecret } }
-    : {}),
-  ...(facebookClientId && facebookClientSecret
-    ? { facebook: { clientId: facebookClientId, clientSecret: facebookClientSecret } }
-    : {}),
-};
+    : {};
 
 const globalForAuth = globalThis as unknown as { _lendenMongo?: MongoClient };
 
@@ -69,6 +63,21 @@ export const auth = betterAuth({
     minPasswordLength: 6,
   },
   socialProviders,
+  hooks: {
+    before: async (ctx) => {
+      const path = (ctx as { path?: string }).path || "";
+      if (path.endsWith("/sign-up/email")) {
+        const body = (ctx as { body?: { password?: unknown } }).body;
+        const password = typeof body?.password === "string" ? body.password : "";
+        if (!isStrongPassword(password)) {
+          throw new APIError("BAD_REQUEST", {
+            message:
+              "Password must be at least 6 characters and include at least one uppercase and one lowercase letter.",
+          });
+        }
+      }
+    },
+  },
   user: {
     modelName: "users",
     additionalFields: {
@@ -118,7 +127,7 @@ export const auth = betterAuth({
       create: {
         before: async (user, context) => {
           const requested = (user as Record<string, unknown>).role;
-          // Social sign-in/sign-up (including Facebook) is for buyer accounts only.
+          // Google OAuth sign-in/sign-up is for buyer accounts only.
           const role = isOAuthCallback(context)
             ? "user"
             : requested === "seller"
@@ -133,27 +142,6 @@ export const auth = betterAuth({
               wishlist: [],
             } as typeof user,
           };
-        },
-      },
-    },
-    session: {
-      create: {
-        before: async (session, context) => {
-          if (!context || !isOAuthCallbackFrom(context, "facebook")) return;
-          const existingUser = await context.context.internalAdapter.findUserById(String(session.userId));
-          const account = existingUser as { role?: string; isBanned?: boolean } | null;
-          if (account?.isBanned) {
-            throw new APIError("FORBIDDEN", {
-              message: "Your account has been banned. Please contact support@lenden.com.",
-            });
-          }
-          const role = account?.role;
-          if (role && role !== "user") {
-            throw new APIError("FORBIDDEN", {
-              message:
-                "Facebook login is available for buyer accounts only. Please sign in with your email and password.",
-            });
-          }
         },
       },
     },
