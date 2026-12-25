@@ -1,4 +1,4 @@
-import { getDB } from "../../config/db.js";
+﻿import { getDB } from "../../config/db.js";
 
 export const WEBSITE_CONTEXT = `
 Website name: Lenden.com
@@ -11,7 +11,7 @@ Pages:
 - Categories (/categories and /categories/[id]): browse listings by category.
 - Listing Details (/listings/[id]): gallery, description, price in BDT, condition, location, seller profile and rating, buyer reviews, wishlist toggle and "Make Purchase Request".
 - About (/about), Contact (/contact, support@lenden.com), Terms & Conditions (/terms).
-- Login (/login) and Register (/register): email/password accounts plus Google sign-in; Facebook sign-in is available for buyer accounts only. Registration lets a visitor choose Buyer or Seller.
+- Login (/login) and Register (/register): email/password accounts plus optional Google sign-in (buyer accounts only). Registration lets a visitor choose Buyer or Seller.
 - Become a Seller (/become-seller): informational page and seller application form.
 - Dashboards: Buyer (/dashboard/user), Seller (/dashboard/seller, approved sellers only), Admin (/dashboard/admin).
 - Unauthorized (/unauthorized), custom 404 and error pages.
@@ -122,3 +122,4 @@ export async function buildLiveListingsContext() {
     return "";
   }
 }
+

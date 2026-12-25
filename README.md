@@ -19,7 +19,7 @@ Lenden.com gives a community a trusted place to trade new and pre-owned goods. S
 | Layer | Technologies / npm packages |
 | --- | --- |
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, `framer-motion`, `lucide-react`, `sonner` (toasts), `@base-ui/react`, `class-variance-authority`, `next-themes` |
-| Auth client | `better-auth` (email/password, Google OAuth, Facebook OAuth, JWT plugin), `mongodb` adapter |
+| Auth client | `better-auth` (email/password, Google OAuth, JWT plugin), `mongodb` adapter |
 | Backend | Node.js, Express 5, ES Modules, `mongodb` native driver, `dotenv`, `cors`, `jose` (JWKS + JWT verification), `multer` (image upload validation) |
 | Payments | `stripe` (hosted Checkout, server-side session verification, signed webhooks, refunds) |
 | Images | ImgBB API called server-side only (`IMGBB_API_KEY`) |
@@ -34,16 +34,16 @@ Lenden.com gives a community a trusted place to trade new and pre-owned goods. S
 - 4-step "How Lenden.com Works" section and 5 "Why Choose Lenden.com" benefit cards including the AI Shopping Assistant.
 - Framer Motion animations, skeleton loaders (`loading.tsx`, listing/dashboard skeletons) and responsive royal-indigo design.
 - Listing browse page with advanced backend search/filter/sort/pagination: keyword search, category, condition, location, min/max price, sorting and pagination.
-- Listing details page with gallery, description, price in BDT, condition, location, seller profile and rating, public reviews, wishlist toggle and "Make Purchase Request".
+- Listing details page with gallery, description, price in BDT, condition, location, seller profile and rating, public reviews, wishlist toggle and "Buy Now".
 - Category directory and per-category listing pages.
 - About, Contact, Terms & Conditions, custom 404, custom error/retry and `/unauthorized` pages.
 
-### Authentication, Roles and Facebook Buyer-Only Login
-- Email/password registration and login through Better Auth, plus Google and Facebook OAuth buttons shown together with the email form when the providers are configured.
-- Login UI validates the email format and password length, shows loading/error states (inline alert + toast), submits credentials only to the same-origin Better Auth endpoint, never stores passwords in browser storage, and redirects to `/` on success by default (explicit safe `?redirect=` paths are still honored). Plaintext test credentials are not displayed or pre-filled in the UI.
+### Authentication, Roles and Google Login
+- Email/password registration and login through Better Auth, plus an optional Google OAuth button shown above the email form when Google credentials are configured.
+- Login UI validates the email format and password length, shows loading/error states (inline alert + toast), submits credentials only to the same-origin Better Auth endpoint, never stores passwords in browser storage, and redirects to `/` on success by default (explicit safe `?redirect=` paths are still honored). In non-production builds, the login page shows clearly labeled, dedicated seeded test accounts with a one-click autofill option; this panel is disabled (not rendered or included in the client bundle) in production builds, and real users' credentials are never exposed.
 - Registration collects name, email, password, profile image URL and role choice (**Buy** or **Sell**). Passwords must be at least 6 characters and include at least one uppercase and one lowercase letter.
 - Roles: **Buyer** (`user`), **Seller** (`seller`), **Admin** (`admin`). The admin role can never be self-assigned.
-- **Facebook login is restricted to buyer accounts only:** OAuth-created users are always buyers; a Facebook callback for an existing seller/admin or banned account is rejected and redirected to `/login` with an error; the seller registration view hides social sign-up and explains that sellers must register with email. A provider is enabled only when both of its credentials are present in `client/.env`.
+- **Google login is buyer-only:** Google OAuth-created users are always buyers; the seller registration view hides social sign-up and explains that sellers must register with email. Google is enabled only when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are present in `client/.env`. Backend password validation enforces the same minimum 6 characters plus uppercase/lowercase rule as the registration form.
 - JWT authentication: Next.js obtains a short-lived JWT from Better Auth `/api/auth/token`; Express verifies it against the Better Auth JWKS (`jose`) including issuer/audience, then reloads the user from MongoDB so role changes, suspensions and bans take effect immediately.
 - Express RBAC middleware: `verifyToken`, `requireRole(...)`, `requireApprovedSeller`.
 - Protected dashboard layouts redirect unauthenticated users to `/login` and wrong-role users to `/unauthorized`; pending/suspended sellers see a status gate.
@@ -148,7 +148,7 @@ lenden/
 ### Prerequisites
 - Node.js 20+ (tested on Node 24)
 - MongoDB database named `lenden` (local MongoDB or MongoDB Atlas)
-- Credentials for full functionality: Better Auth secret/database URL, Stripe (secret key + webhook secret), ImgBB API key, Google Gemini API key, and optionally Google/Facebook OAuth apps.
+- Credentials for full functionality: Better Auth secret/database URL, Stripe (secret key + webhook secret), ImgBB API key, Google Gemini API key, and optionally a Google OAuth app.
 
 ### 1. Server Setup
 
@@ -183,14 +183,6 @@ npm run dev
 
 The app runs at `http://localhost:3000`.
 
-### Facebook Login Setup (Buyer-Only)
-1. In Meta for Developers, create/select an app and add the **Facebook Login** product.
-2. In **Facebook Login → Settings**, add the Valid OAuth Redirect URI: `http://localhost:3000/api/auth/callback/facebook` (use `https://<your-domain>/api/auth/callback/facebook` in production).
-3. In **App Settings → Basic**, set the App Domain for local development to `localhost` (and your production domain); copy the App ID and App Secret.
-4. Ensure the app requests `email` and `public_profile` permissions. While in Development mode, only app admins/developers/testers or added test users can authorize. Switch the app to Live mode (with the required Meta review/verification) for public production login.
-5. Put `FACEBOOK_CLIENT_ID` and `FACEBOOK_CLIENT_SECRET` in `client/.env` and restart the client. Both must be set; the provider stays disabled otherwise.
-6. Facebook sign-in/sign-up creates buyer accounts only. Existing seller/admin or banned accounts attempting Facebook login are rejected and redirected to `/login` with an error message. The seller registration tab does not offer social sign-up.
-
 ### Stripe Webhook Setup (Optional for Local)
 Forward Stripe events to the Express API and set `STRIPE_WEBHOOK_SECRET` in `server/.env`:
 
@@ -223,7 +215,6 @@ Never commit `.env` files. See `client/.env.example` and `server/.env.example` f
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_DB_URL`
 - `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_BASE_URL`, `BACKEND_API_URL`
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
-- `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` (buyer-only Facebook login)
 - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (optional)
 - Optional JWT override if not using the site URL: `JWT_ISSUER`, `JWT_AUDIENCE` (must match the server)
 
@@ -237,7 +228,7 @@ Never commit `.env` files. See `client/.env.example` and `server/.env.example` f
 
 ## Seeded Test Accounts (development only)
 
-Initialization seeds these accounts only when missing (override passwords via server environment variables). They are for local development/testing; the login screen does not display or auto-fill their passwords, and you should replace them before any deployment:
+Initialization seeds these dedicated test accounts only when missing (defaults are shown below; override hashed seed values via the server environment variables if needed). Passwords are stored only as scrypt hashes (never plaintext) in the `account` collection. In non-production builds the login page lists these test accounts with a one-click autofill option; production builds never render that panel or receive the credentials. Real users' credentials are never displayed. Replace or remove these test accounts before any real deployment:
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -272,14 +263,16 @@ Change these credentials for any real deployment.
 - Stripe refunds are attempted server-side; no card data is stored.
 - AI and ImgBB keys stay server-side (`server/.env`) and are never sent to the browser; all AI calls are routed through Express with rate limiting.
 - Image uploads require a valid JWT, enforce a 5MB limit, validate MIME type plus file signatures and return generic errors without exposing upstream details.
-- Login credentials are posted only to Better Auth, passwords are never stored in localStorage/sessionStorage, and seeded credentials are not displayed or auto-filled by the UI.
+- Login credentials are posted only to Better Auth, passwords are never stored in localStorage/sessionStorage, passwords are stored as hashes in MongoDB, and the development-only test-account panel with one-click autofill is never rendered in production builds.
 - Public listing queries never expose seller PII (phone, email, address) and exclude banned/suspended sellers.
 - API errors return generic messages for unexpected 500 errors.
 
 ## Verification Performed
 - Express ESLint clean; client ESLint and TypeScript clean; Next.js production build completed successfully.
-- Login UI tested in the browser: inline validation (required email, email format), wrong-password alert + loading/disabled state, successful email/password login redirecting to `/`, password field masked, Google/Facebook buttons rendered side by side, and no seeded credentials rendered in the page.
+- Login UI tested in the browser: inline validation (required email, email format), wrong-password alert + loading/disabled state, successful email/password login redirecting to `/`, password field masked, Google button rendered with the email form and the development-only test-account panel lists seeded test emails/passwords with one-click autofill.
 - ImgBB upload tested end-to-end: unauthenticated request rejected (401), valid PNG uploaded through JWT-protected Express route to ImgBB and URL returned, fake image content and unsupported MIME rejected (400).
+- Stripe Checkout verified with the configured test keys: cancelled orders are rejected, a hosted Checkout Session is created, an open session is reused on repeat checkout requests, and test sessions are expired during cleanup; Stripe webhook signature verification still requires `STRIPE_WEBHOOK_SECRET`.
+- Production build (`npm run build`) verified: the login page renders Google OAuth plus email/password, no test-account panel is rendered, and no seeded test emails or passwords appear in production HTML or static JavaScript assets. Development mode shows the labeled test-account panel with one-click autofill.
 - Automated API smoke tests verified: seeded auth and JWT issuance (issuer/audience + JWKS), RBAC denials, admin-only endpoints, seller apply/approve/reject flow, ban/unban and notifications, order creation + seller notification, notification read endpoints, admin user detail, admin listing condition filter and moderation guard, category duplicate-name guard, seller suspend/reactivate hiding and restoring listings, seller suspend notifications, admin monthly aggregation ordering, chatbot auth requirement, Next.js chat proxy -> Express JWT -> Gemini reply, and direct Express AI route.
 - All buyer/seller/admin dashboard routes render with the correct session and redirect unauthenticated or wrong-role users.
-- Real Google/Facebook OAuth, Stripe checkout/webhooks/refunds, ImgBB uploads and live Gemini replies require the corresponding project credentials in `client/.env` and `server/.env`. Check `server/.env` for `IMGBB_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `GEMINI_API_KEY` and `client/.env` for `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` before testing those integrations; Facebook OAuth cannot complete until both Facebook credentials are added and the Meta Console callback URL is registered.
+- Real Google OAuth, Stripe checkout/webhooks/refunds, ImgBB uploads and live Gemini replies require the corresponding project credentials in `client/.env` and `server/.env`. Check `server/.env` for `IMGBB_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `GEMINI_API_KEY` and `client/.env` for `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` before testing those integrations. Stripe webhooks cannot be fully tested until `STRIPE_WEBHOOK_SECRET` is set; Google OAuth requires the redirect URI `http://localhost:3000/api/auth/callback/google` to be registered in Google Cloud Console.
