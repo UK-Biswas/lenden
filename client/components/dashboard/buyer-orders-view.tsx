@@ -21,12 +21,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Modal, ConfirmDialog } from "@/components/ui/modal";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/states";
 
 const FILTERS = ["all", "pending", "confirmed", "shipped", "delivered", "cancelled", "refunded"];
+
+function isValidPhone(value: string) {
+  const digits = value.replace(/\D/g, "");
+  return /^[0-9+\-\s()]+$/.test(value) && digits.length >= 7 && digits.length <= 15;
+}
 
 export default function BuyerOrdersView({
   title = "My Orders",
@@ -49,6 +55,7 @@ export default function BuyerOrdersView({
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [addressOrder, setAddressOrder] = useState<Order | null>(null);
   const [addressValue, setAddressValue] = useState("");
+  const [phoneValue, setPhoneValue] = useState("");
   const [addressSaving, setAddressSaving] = useState(false);
   const [addressError, setAddressError] = useState("");
 
@@ -58,9 +65,11 @@ export default function BuyerOrdersView({
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewError, setReviewError] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError("");
+    }
     try {
       const [ordersRes, reviewsRes] = await Promise.all([
         apiFetch<{ items: Order[] }>("/api/orders", { auth: true }),
@@ -70,16 +79,25 @@ export default function BuyerOrdersView({
       const map: Record<string, Review> = {};
       for (const review of reviewsRes.items || []) map[review.orderId] = review;
       setReviews(map);
+      if (silent) setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load orders");
+      if (!silent) setError(err instanceof Error ? err.message : "Could not load orders");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    Promise.resolve().then(load);
+    Promise.resolve().then(() => load());
   }, [load, refreshKey]);
+
+  // Poll quietly so seller status changes and timeline updates appear without a manual reload.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") load(true);
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [load]);
 
   const visibleOrders = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -97,14 +115,18 @@ export default function BuyerOrdersView({
   async function updateStatus(order: Order, status: string) {
     setBusyId(order._id);
     try {
-      const res = await apiFetch<{ message: string }>(`/api/orders/${order._id}/status`, {
+      const res = await apiFetch<{ message: string; order?: Order }>(`/api/orders/${order._id}/status`, {
         method: "PATCH",
         auth: true,
         body: JSON.stringify({ status }),
       });
       toast.success(res.message || `Order marked as ${status}`);
       setCancelId(null);
-      setRefreshKey((k) => k + 1);
+      if (res.order) {
+        setOrders((prev) => prev.map((item) => (item._id === res.order?._id ? res.order : item)));
+      } else {
+        setRefreshKey((k) => k + 1);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update order");
     } finally {
@@ -115,6 +137,7 @@ export default function BuyerOrdersView({
   function openAddressModal(order: Order) {
     setAddressOrder(order);
     setAddressValue(order.shippingAddress || "");
+    setPhoneValue(order.shippingPhone || order.buyer?.phone || "");
     setAddressError("");
   }
 
@@ -125,19 +148,32 @@ export default function BuyerOrdersView({
       setAddressError("Shipping address must be at least 10 characters.");
       return;
     }
+    if (!isValidPhone(phoneValue.trim())) {
+      setAddressError("Enter a valid mobile number (7 to 15 digits).");
+      return;
+    }
     setAddressSaving(true);
     setAddressError("");
     try {
-      await apiFetch(`/api/orders/${addressOrder._id}/shipping`, {
-        method: "PATCH",
-        auth: true,
-        body: JSON.stringify({ shippingAddress: addressValue.trim() }),
-      });
-      toast.success("Shipping address updated");
+      const res = await apiFetch<{ message: string; order?: Order }>(
+        `/api/orders/${addressOrder._id}/shipping`,
+        {
+          method: "PATCH",
+          auth: true,
+          body: JSON.stringify({
+            shippingAddress: addressValue.trim(),
+            shippingPhone: phoneValue.trim(),
+          }),
+        }
+      );
+      toast.success("Shipping details updated");
+      if (res.order) {
+        setOrders((prev) => prev.map((item) => (item._id === res.order?._id ? res.order : item)));
+      }
       setAddressOrder(null);
       setRefreshKey((k) => k + 1);
     } catch (err) {
-      setAddressError(err instanceof Error ? err.message : "Could not update address");
+      setAddressError(err instanceof Error ? err.message : "Could not update shipping details");
     } finally {
       setAddressSaving(false);
     }
@@ -342,8 +378,14 @@ export default function BuyerOrdersView({
                     </div>
 
                     <div className="mt-4 rounded-xl border border-border bg-surface/60 p-3 text-xs leading-5">
-                      <p className="font-semibold text-primary">Shipping address</p>
+                      <p className="font-semibold text-primary">Shipping details</p>
                       <p className="mt-1 whitespace-pre-line text-muted">{order.shippingAddress}</p>
+                      <p className="mt-1.5 text-muted">
+                        Mobile:{" "}
+                        <span className="font-medium text-foreground">
+                          {order.shippingPhone || order.buyer?.phone || "Not provided"}
+                        </span>
+                      </p>
                     </div>
 
                     {order.timeline && order.timeline.length > 0 && (
@@ -375,10 +417,15 @@ export default function BuyerOrdersView({
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted">Next step</p>
                       {isPayable && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
-                          Complete payment to confirm this order with the seller.
+                          Complete payment to submit this order to the seller for confirmation.
                         </p>
                       )}
-                      {order.status === "pending" && order.paymentStatus !== "unpaid" && (
+                      {order.status === "pending" && order.paymentStatus === "paid" && (
+                        <p className="mt-1.5 text-sm leading-5 text-muted">
+                          Payment verified. Waiting for the seller to confirm your order.
+                        </p>
+                      )}
+                      {order.status === "pending" && order.paymentStatus === "failed" && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
                           Payment was not completed. You can place a new purchase request if the item
                           is still available.
@@ -386,7 +433,7 @@ export default function BuyerOrdersView({
                       )}
                       {order.status === "confirmed" && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
-                          Payment is confirmed. The seller will ship your item shortly.
+                          Seller confirmed your order. They will ship your item shortly.
                         </p>
                       )}
                       {order.status === "shipped" && (
@@ -495,8 +542,8 @@ export default function BuyerOrdersView({
       <Modal
         open={Boolean(addressOrder)}
         onClose={() => !addressSaving && setAddressOrder(null)}
-        title="Update shipping address"
-        description="Shipping address can only be changed while the order is awaiting payment."
+        title="Update shipping details"
+        description="Shipping address and mobile number can only be changed while the order is awaiting payment."
       >
         <form onSubmit={saveAddress} className="space-y-4">
           <div>
@@ -506,6 +553,19 @@ export default function BuyerOrdersView({
               value={addressValue}
               onChange={(event) => setAddressValue(event.target.value)}
               rows={4}
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="buyer-order-phone">Mobile number</Label>
+            <Input
+              id="buyer-order-phone"
+              type="tel"
+              inputMode="tel"
+              value={phoneValue}
+              onChange={(event) => setPhoneValue(event.target.value)}
+              placeholder="e.g. +8801712345678"
+              maxLength={30}
               required
             />
           </div>
@@ -519,7 +579,7 @@ export default function BuyerOrdersView({
               Cancel
             </Button>
             <Button type="submit" variant="secondary" disabled={addressSaving}>
-              {addressSaving ? "Saving..." : "Save Address"}
+              {addressSaving ? "Saving..." : "Save Details"}
             </Button>
           </div>
         </form>

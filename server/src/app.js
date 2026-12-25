@@ -11,6 +11,7 @@ import { paymentsRouter, sellerPaymentsRouter, adminPaymentsRouter } from "./mod
 import { stripeWebhook } from "./modules/payment/controller.js";
 import { reviewsRouter, adminReviewsRouter } from "./modules/review/route.js";
 import { sellerApplicationsRouter, adminSellersRouter } from "./modules/seller/route.js";
+import subscriptionRoutes from "./modules/subscription/route.js";
 import statsRoutes from "./modules/stats/route.js";
 import uploadRoutes from "./modules/upload/route.js";
 import notificationRoutes from "./modules/notification/route.js";
@@ -62,6 +63,7 @@ app.use("/api/seller/orders", sellerOrdersRouter);
 app.use("/api/admin/orders", adminOrdersRouter);
 app.use("/api/payments", paymentsRouter);
 app.use("/api/seller/payments", sellerPaymentsRouter);
+app.use("/api/seller/subscription", subscriptionRoutes);
 app.use("/api/admin/payments", adminPaymentsRouter);
 app.use("/api/reviews", reviewsRouter);
 app.use("/api/admin/reviews", adminReviewsRouter);

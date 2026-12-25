@@ -19,6 +19,7 @@ import {
   ReceiptText,
   ShieldCheck,
   ShoppingBag,
+  Sparkles,
   Star,
   Store,
   Tags,
@@ -106,7 +107,10 @@ function navGroupsFor(role: DashboardUser["role"]): NavGroup[] {
       },
       {
         title: "Account",
-        items: [{ href: "/dashboard/seller/profile", label: "Profile", icon: <UserCog className="size-4" /> }],
+        items: [
+          { href: "/dashboard/seller/subscription", label: "Subscription", icon: <Sparkles className="size-4" /> },
+          { href: "/dashboard/seller/profile", label: "Profile", icon: <UserCog className="size-4" /> },
+        ],
       },
     ];
   }

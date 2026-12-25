@@ -6,8 +6,10 @@ import {
   Calendar,
   CheckCircle2,
   Eye,
+  Mail,
   MapPin,
   Package,
+  Phone,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -80,12 +82,14 @@ export default function SellerRequestsView({
         (order.snapshot?.title || "").toLowerCase().includes(term) ||
         (order.buyer?.name || "").toLowerCase().includes(term) ||
         (order.buyer?.email || "").toLowerCase().includes(term) ||
+        (order.shippingPhone || order.buyer?.phone || "").toLowerCase().includes(term) ||
+        (order.shippingAddress || "").toLowerCase().includes(term) ||
         order._id.toLowerCase().includes(term)
       );
     });
   }, [orders, filter, search]);
 
-  async function updateStatus(order: Order, status: "shipped" | "delivered") {
+  async function updateStatus(order: Order, status: "confirmed" | "shipped" | "delivered") {
     setBusyId(order._id);
     try {
       const res = await apiFetch<{ message: string; order?: Order }>(
@@ -221,8 +225,10 @@ export default function SellerRequestsView({
             const snapshot = order.snapshot;
             const image = snapshot?.images?.[0];
             const isBusy = busyId === order._id;
+            const canConfirm = order.status === "pending" && order.paymentStatus === "paid";
             const canShip = order.status === "confirmed" && order.paymentStatus === "paid";
             const canDeliver = order.status === "shipped";
+            const buyerPhone = order.shippingPhone || order.buyer?.phone || "";
 
             return (
               <Card key={order._id} className="overflow-hidden">
@@ -276,20 +282,40 @@ export default function SellerRequestsView({
                           )}
                         </div>
                         <p className="mt-3 text-lg font-bold text-primary">{formatBDT(order.amount)}</p>
-                        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-                          <UserIcon className="size-3.5" />
-                          Buyer:{" "}
-                          <span className="font-semibold text-foreground">
-                            {order.buyer?.name || "Lenden buyer"}
-                          </span>
-                          {order.buyer?.email && <span className="truncate">({order.buyer.email})</span>}
-                        </p>
                       </div>
                     </div>
 
-                    <div className="mt-4 rounded-xl border border-border bg-surface/60 p-3 text-xs leading-5">
-                      <p className="font-semibold text-primary">Ship to</p>
-                      <p className="mt-1 whitespace-pre-line text-muted">{order.shippingAddress}</p>
+                    <div className="mt-4 grid gap-3 rounded-xl border border-border bg-surface/60 p-3.5 text-xs leading-5 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <p className="font-semibold text-primary">Buyer details</p>
+                        <p className="flex items-start gap-1.5 text-muted">
+                          <UserIcon className="mt-0.5 size-3.5 shrink-0" />
+                          <span>
+                            <span className="font-medium text-foreground">Name:</span>{" "}
+                            {order.buyer?.name || "Lenden buyer"}
+                          </span>
+                        </p>
+                        <p className="flex items-start gap-1.5 text-muted">
+                          <Mail className="mt-0.5 size-3.5 shrink-0" />
+                          <span className="break-all">
+                            <span className="font-medium text-foreground">Email:</span>{" "}
+                            {order.buyer?.email || "Not provided"}
+                          </span>
+                        </p>
+                        <p className="flex items-start gap-1.5 text-muted">
+                          <Phone className="mt-0.5 size-3.5 shrink-0" />
+                          <span>
+                            <span className="font-medium text-foreground">Mobile:</span>{" "}
+                            {buyerPhone || "Not provided"}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="font-semibold text-primary">Delivery address</p>
+                        <p className="whitespace-pre-line text-muted">
+                          {order.shippingAddress || "Not provided"}
+                        </p>
+                      </div>
                     </div>
                   </div>
 
@@ -300,13 +326,19 @@ export default function SellerRequestsView({
                       </p>
                       {order.paymentStatus !== "paid" && order.status === "pending" && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
-                          Waiting for the buyer to complete payment. Do not ship unpaid orders.
+                          Waiting for the buyer to complete payment. Do not confirm or ship unpaid orders.
                         </p>
                       )}
-                      {canShip && (
+                      {canConfirm && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
-                          Payment is confirmed. Prepare the item and mark it as shipped when handed
-                          to the courier.
+                          Payment is received. Confirm this order to let the buyer know you are preparing
+                          it for shipment.
+                        </p>
+                      )}
+                      {order.status === "confirmed" && order.paymentStatus === "paid" && (
+                        <p className="mt-1.5 text-sm leading-5 text-muted">
+                          Order confirmed. Prepare the item and mark it as shipped when handed to the
+                          courier.
                         </p>
                       )}
                       {order.status === "shipped" && (
@@ -328,6 +360,15 @@ export default function SellerRequestsView({
                     </div>
 
                     <div className="grid gap-2">
+                      {canConfirm && (
+                        <Button
+                          variant="secondary"
+                          onClick={() => updateStatus(order, "confirmed")}
+                          disabled={isBusy}
+                        >
+                          <CheckCircle2 /> {isBusy ? "Updating..." : "Confirm Order"}
+                        </Button>
+                      )}
                       {canShip && (
                         <Button
                           variant="secondary"
@@ -384,14 +425,18 @@ export default function SellerRequestsView({
                   {detailOrder.buyer?.name || "Lenden buyer"}
                   {detailOrder.buyer?.email ? ` · ${detailOrder.buyer.email}` : ""}
                 </p>
-                {detailOrder.buyer?.phone && (
-                  <p>
-                    <span className="font-semibold text-foreground">Phone:</span>{" "}
-                    {detailOrder.buyer.phone}
-                  </p>
-                )}
+                <p>
+                  <span className="font-semibold text-foreground">Email:</span>{" "}
+                  {detailOrder.buyer?.email || "Not provided"}
+                </p>
+                <p>
+                  <span className="font-semibold text-foreground">Mobile:</span>{" "}
+                  {detailOrder.shippingPhone || detailOrder.buyer?.phone || "Not provided"}
+                </p>
               </div>
               <p className="mt-3 whitespace-pre-line border-t border-border pt-3 text-xs leading-5 text-muted">
+                <span className="font-semibold text-foreground">Delivery address:</span>
+                {"\n"}
                 {detailOrder.shippingAddress}
               </p>
             </div>

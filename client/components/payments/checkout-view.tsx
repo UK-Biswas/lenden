@@ -24,10 +24,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Modal, ConfirmDialog } from "@/components/ui/modal";
 import { ErrorState } from "@/components/states";
 import { Skeleton } from "@/components/ui/skeleton";
+
+function isValidPhone(value: string) {
+  const digits = value.replace(/\D/g, "");
+  return /^[0-9+\-\s()]+$/.test(value) && digits.length >= 7 && digits.length <= 15;
+}
 
 export default function CheckoutView({ orderId }: { orderId: string }) {
   const router = useRouter();
@@ -39,6 +45,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
   const [payError, setPayError] = useState("");
   const [addressOpen, setAddressOpen] = useState(false);
   const [address, setAddress] = useState("");
+  const [phone, setPhone] = useState("");
   const [savingAddress, setSavingAddress] = useState(false);
   const [addressError, setAddressError] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -51,6 +58,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
       const res = await apiFetch<{ order: Order }>(`/api/orders/${orderId}`, { auth: true });
       setOrder(res.order);
       setAddress(res.order.shippingAddress || "");
+      setPhone(res.order.shippingPhone || res.order.buyer?.phone || "");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load order");
     } finally {
@@ -93,19 +101,23 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
       setAddressError("Shipping address must be at least 10 characters.");
       return;
     }
+    if (!isValidPhone(phone.trim())) {
+      setAddressError("Enter a valid mobile number (7 to 15 digits).");
+      return;
+    }
     setSavingAddress(true);
     setAddressError("");
     try {
       await apiFetch(`/api/orders/${orderId}/shipping`, {
         method: "PATCH",
         auth: true,
-        body: JSON.stringify({ shippingAddress: address.trim() }),
+        body: JSON.stringify({ shippingAddress: address.trim(), shippingPhone: phone.trim() }),
       });
-      toast.success("Shipping address updated");
+      toast.success("Shipping details updated");
       setAddressOpen(false);
       setRefreshKey((k) => k + 1);
     } catch (err) {
-      setAddressError(err instanceof Error ? err.message : "Could not update address");
+      setAddressError(err instanceof Error ? err.message : "Could not update shipping details");
     } finally {
       setSavingAddress(false);
     }
@@ -236,9 +248,15 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
           <Card className="p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-primary">Shipping address</h2>
+                <h2 className="text-base font-semibold text-primary">Shipping details</h2>
                 <p className="mt-2 max-w-md whitespace-pre-line text-sm leading-6 text-muted">
                   {order.shippingAddress}
+                </p>
+                <p className="mt-2 text-sm text-muted">
+                  Mobile:{" "}
+                  <span className="font-semibold text-foreground">
+                    {order.shippingPhone || "Not provided"}
+                  </span>
                 </p>
               </div>
               {isPayable && (
@@ -287,8 +305,8 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                 <div>
                   <p className="text-sm font-semibold">Payment confirmed</p>
                   <p className="mt-1 text-xs leading-5 text-emerald-700">
-                    Your payment was verified by the server. The seller will prepare your item for
-                    shipping.
+                    Your payment was verified by the server. Your order is paid and waiting for the
+                    seller to confirm it.
                   </p>
                 </div>
               </div>
@@ -306,6 +324,19 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                 Complete your payment securely with Stripe. You will be redirected to Stripe&apos;s
                 hosted checkout and returned here after payment.
               </p>
+              {!order.shippingPhone && (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
+                  <p>Add a mobile number to your shipping details before continuing to payment.</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => setAddressOpen(true)}
+                  >
+                    Add Mobile Number
+                  </Button>
+                </div>
+              )}
               <div className="mt-4 rounded-xl border border-border bg-surface p-4 text-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-muted">Amount due</span>
@@ -325,10 +356,14 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                 size="lg"
                 className="mt-4 w-full"
                 onClick={startPayment}
-                disabled={paying}
+                disabled={paying || !order.shippingPhone}
               >
                 {paying ? <Loader2 className="animate-spin" /> : <CreditCard />}
-                {paying ? "Redirecting to Stripe..." : `Pay ${formatBDT(order.amount)} with Stripe`}
+                {!order.shippingPhone
+                  ? "Add mobile number to pay"
+                  : paying
+                    ? "Redirecting to Stripe..."
+                    : `Pay ${formatBDT(order.amount)} with Stripe`}
               </Button>
               <Button
                 variant="destructive-outline"
@@ -339,8 +374,8 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
               </Button>
               <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-muted">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-secondary" />
-                Lenden never stores your card details. Stripe handles card data, and order
-                confirmation only happens after the backend verifies payment with Stripe.
+                Lenden never stores your card details. Stripe handles card data, and your order is
+                marked paid only after the backend verifies payment with Stripe.
               </p>
             </>
           )}
@@ -374,8 +409,8 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
       <Modal
         open={addressOpen}
         onClose={() => !savingAddress && setAddressOpen(false)}
-        title="Edit shipping address"
-        description="You can update the address while the order is still awaiting payment."
+        title="Edit shipping details"
+        description="You can update the address and mobile number while the order is still awaiting payment."
       >
         <form onSubmit={saveAddress} className="space-y-4">
           <div>
@@ -385,6 +420,19 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
               value={address}
               onChange={(event) => setAddress(event.target.value)}
               rows={4}
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="checkout-phone">Mobile number</Label>
+            <Input
+              id="checkout-phone"
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              placeholder="e.g. +8801712345678"
+              maxLength={30}
               required
             />
           </div>
@@ -398,7 +446,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
               Cancel
             </Button>
             <Button type="submit" variant="secondary" disabled={savingAddress}>
-              {savingAddress ? "Saving..." : "Save Address"}
+              {savingAddress ? "Saving..." : "Save Details"}
             </Button>
           </div>
         </form>

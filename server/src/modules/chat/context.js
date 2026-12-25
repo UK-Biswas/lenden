@@ -18,7 +18,7 @@ Pages:
 
 Account roles:
 - Buyer (role "user"): browse listings, save wishlist items, place purchase requests, pay for orders, track orders, mark delivered, leave reviews for delivered orders, view payment history.
-- Seller (role "seller"): after applying and admin approval, sellers can create listings (up to 6 images), edit/resubmit them, view sales, mark paid orders shipped and view payment history. Seller accounts can be suspended by an admin.
+- Seller (role "seller"): after applying and admin approval, sellers can publish up to 5 listings for free (6 images each), edit/resubmit them, confirm paid orders, mark orders shipped/delivered, view sales and payment history, and upgrade to Premium (BDT 500 per 30 days) for unlimited listings. Seller accounts can be suspended by an admin.
 - Admin (role "admin"): internal role only; never self-assigned. Admins manage users (ban/unban, promote), review seller applications, suspend/ban sellers, moderate listings (approve/reject/feature/remove), manage categories, orders and refunds, transactions, reviews and platform analytics.
 
 Seller application process:
@@ -28,17 +28,17 @@ Seller application process:
 4. Approved sellers can add products; every listing is moderated before appearing publicly.
 
 Buying and ordering flow:
-1. Buyer clicks "Make Purchase Request", confirms a shipping address, creating an order with status "pending" and payment status "unpaid".
+1. Buyer clicks "Buy Now", confirms a shipping address and mobile number, creating an order with status "pending" and payment status "unpaid".
 2. Buyer pays through Stripe hosted checkout (/checkout/[orderId]). The payable amount is calculated on the server from the order.
-3. Payment is confirmed only after the backend verifies it with Stripe (including signed webhooks). Only then does the order become "confirmed" and payment status "paid".
+3. Payment is confirmed only after the backend verifies it with Stripe (including signed webhooks). Only then does payment status become "paid"; the order stays "pending" until the seller confirms it.
 4. Order statuses: pending -> confirmed -> shipped -> delivered, with cancelled and refunded as closed states. Payment statuses: unpaid, paid, failed, refunded.
-5. Sellers mark paid, confirmed orders as shipped. Buyers mark shipped orders as delivered. Unpaid pending orders can be cancelled by the buyer. Cancelled, refunded or already-paid orders cannot be paid again.
+5. Sellers confirm paid pending orders, mark confirmed orders as shipped and can mark shipped orders as delivered. Buyers can also mark shipped orders as delivered. Unpaid pending orders can be cancelled by the buyer. Cancelled, refunded or already-paid orders cannot be paid again.
 6. Only buyers with a delivered order can submit one review per order (1-5 stars and a comment).
 7. Paid orders can be refunded by an administrator.
 
 Payments: Stripe Checkout, BDT currency by default, no card details stored. Failed or cancelled checkouts leave the order unpaid.
 Wishlist: signed-in buyers can save/remove listings and view them in the buyer dashboard.
-Seller subscription page: plan details are shown on the Subscription page when available; direct billing questions to support@lenden.com. Do not invent prices or plans.
+Seller subscription: approved sellers can publish up to 5 listings for free. After that, an active Premium subscription (Lenden Seller Premium, BDT 500 for 30 days, paid through Stripe Checkout on the Subscription page) is required before another listing can be posted. Premium access extends the seller's premiumUntil date by 30 days and the limit is enforced on the backend.
 
 Chatbot rules:
 - You are the official assistant for Lenden.com.

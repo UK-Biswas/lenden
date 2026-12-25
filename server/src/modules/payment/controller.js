@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import Stripe from "stripe";
 import { ObjectId } from "mongodb";
 import {
   paymentCollection,
@@ -16,15 +15,8 @@ import { listingCollection } from "../listing/model.js";
 import { getDB } from "../../config/db.js";
 import { notify } from "../notification/service.js";
 import { httpError, isValidId } from "../../utils/helpers.js";
-
-let stripeClient;
-
-function getStripe() {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) throw httpError(503, "Stripe is not configured. Add STRIPE_SECRET_KEY to the server environment.");
-  if (!stripeClient) stripeClient = new Stripe(key);
-  return stripeClient;
-}
+import { getClientBaseUrl, getStripe, getStripeCurrency } from "../../utils/stripe.js";
+import { activatePremiumFromSession } from "../subscription/controller.js";
 
 function makeTransactionId() {
   return `TXN-${Date.now()}-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
@@ -67,11 +59,11 @@ export async function fulfillOrderPayment(session) {
       status: { $nin: ["cancelled", "refunded"] },
     },
     {
-      $set: { paymentStatus: "paid", status: "confirmed", updatedAt: now },
+      $set: { paymentStatus: "paid", updatedAt: now },
       $push: {
         timeline: {
-          status: "confirmed",
-          note: "Payment verified by backend",
+          status: "pending",
+          note: "Payment verified. Awaiting seller confirmation.",
           at: now,
         },
       },
@@ -114,14 +106,14 @@ export async function fulfillOrderPayment(session) {
     await notify(order.buyerId, {
       type: "payment_success",
       title: "Payment successful",
-      message: `Your payment for "${title}" was confirmed. The seller will prepare your item for shipping.`,
+      message: `Your payment for "${title}" was confirmed. The seller will confirm and prepare your order for shipping.`,
       link: `/dashboard/user/orders/${orderId}`,
       meta: { orderId, transactionId },
     });
     await notify(order.sellerId, {
       type: "order_paid",
       title: "Order paid",
-      message: `Payment for "${title}" was confirmed. Please prepare the item for shipment.`,
+      message: `Payment for "${title}" was confirmed. Please confirm the order and prepare it for shipment.`,
       link: "/dashboard/seller/sales",
       meta: { orderId, transactionId },
     });
@@ -179,6 +171,9 @@ export async function createCheckoutSession(req, res) {
     throw httpError(400, "Payment cannot be started for this order");
   }
   if (order.status !== "pending") throw httpError(400, "This order is not awaiting payment");
+  if (!order.shippingPhone) {
+    throw httpError(400, "Add a mobile number to your shipping details before payment");
+  }
 
   const paidPayment = await paymentCollection().findOne({
     orderId: new ObjectId(orderId),
@@ -215,8 +210,8 @@ export async function createCheckoutSession(req, res) {
   const buyer = await getDB().collection("users").findOne({ _id: new ObjectId(req.userId) });
   const amount = Number(order.amount);
   if (!Number.isFinite(amount) || amount <= 0) throw httpError(400, "Invalid order amount");
-  const currency = (process.env.STRIPE_CURRENCY || "bdt").toLowerCase();
-  const clientURL = (process.env.CLIENT_URL || "http://localhost:3000").replace(/\/+$/, "");
+  const currency = getStripeCurrency();
+  const clientURL = getClientBaseUrl();
 
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
@@ -315,7 +310,13 @@ export async function stripeWebhook(req, res) {
   try {
     if (["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type)) {
       const session = event.data.object;
-      if (session.payment_status === "paid") await fulfillOrderPayment(session);
+      if (session.payment_status === "paid") {
+        if (session.metadata?.purpose === "seller_premium") {
+          await activatePremiumFromSession(session);
+        } else {
+          await fulfillOrderPayment(session);
+        }
+      }
     } else if (["checkout.session.expired", "checkout.session.async_payment_failed"].includes(event.type)) {
       const session = event.data.object;
       if (session.metadata?.orderId) {

@@ -52,9 +52,11 @@ export default function OrderDetailView({
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewError, setReviewError] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError("");
+    }
     try {
       const [orderRes, reviewsRes, paymentsRes] = await Promise.all([
         apiFetch<{ order: Order }>(`/api/orders/${encodeURIComponent(orderId)}`, { auth: true }),
@@ -64,16 +66,25 @@ export default function OrderDetailView({
       setOrder(orderRes.order);
       setReview((reviewsRes.items || []).find((item) => item.orderId === orderId) || null);
       setPayment((paymentsRes.items || []).find((item) => paymentOrderId(item) === orderId) || null);
+      if (silent) setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load order details");
+      if (!silent) setError(err instanceof Error ? err.message : "Could not load order details");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [orderId]);
 
   useEffect(() => {
-    Promise.resolve().then(load);
+    Promise.resolve().then(() => load());
   }, [load, refreshKey]);
+
+  // Poll quietly so seller status updates and new timeline entries appear automatically.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") load(true);
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [load]);
 
   async function markDelivered() {
     if (!order) return;
@@ -88,7 +99,11 @@ export default function OrderDetailView({
         }
       );
       toast.success(res.message || "Order marked as delivered");
-      setRefreshKey((k) => k + 1);
+      if (res.order) {
+        setOrder(res.order);
+      } else {
+        setRefreshKey((k) => k + 1);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not mark order as delivered");
     } finally {
@@ -150,6 +165,7 @@ export default function OrderDetailView({
       `Amount paid: BDT ${Number(order.amount || 0).toLocaleString("en-BD", { maximumFractionDigits: 2 })}`,
       "",
       `Shipping address: ${order.shippingAddress}`,
+      `Mobile number: ${order.shippingPhone || order.buyer?.phone || "Not provided"}`,
       "========================================",
       "This is a computer-generated receipt from Lenden.com.",
     ].filter((line): line is string => line !== null);
@@ -272,8 +288,14 @@ export default function OrderDetailView({
           </div>
 
           <div className="mt-5 rounded-xl border border-border bg-surface/60 p-4 text-sm">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">Shipping address</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted">Shipping details</p>
             <p className="mt-1.5 whitespace-pre-line text-muted">{order.shippingAddress}</p>
+            <p className="mt-2 text-xs text-muted">
+              Mobile:{" "}
+              <span className="font-semibold text-foreground">
+                {order.shippingPhone || order.buyer?.phone || "Not provided"}
+              </span>
+            </p>
           </div>
         </Card>
 
@@ -363,8 +385,13 @@ export default function OrderDetailView({
                 </p>
               )}
               <p className="mt-1 text-[11px] leading-4 text-muted">
-                {order.status === "pending" && "Complete payment to confirm your order with the seller."}
-                {order.status === "confirmed" && "Payment confirmed. The seller will ship your item shortly."}
+                {order.status === "pending" && order.paymentStatus === "unpaid" &&
+                  "Complete payment to submit your order to the seller for confirmation."}
+                {order.status === "pending" && order.paymentStatus === "paid" &&
+                  "Payment verified. Waiting for the seller to confirm your order."}
+                {order.status === "pending" && order.paymentStatus === "failed" &&
+                  "Payment was not completed. Place a new purchase request if the item is still available."}
+                {order.status === "confirmed" && "Seller confirmed your order. They will ship your item shortly."}
                 {order.status === "shipped" && "Your item is on the way. Mark it as delivered once you receive it."}
                 {order.status === "delivered" && "Delivered. You can leave one verified review for this order."}
                 {order.status === "cancelled" && "This order was cancelled."}

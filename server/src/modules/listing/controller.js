@@ -15,6 +15,7 @@ import {
 } from "./model.js";
 import { getCategoryById } from "../category/model.js";
 import { notify } from "../notification/service.js";
+import { PUBLISHED_LISTING_STATUSES, assertListingQuota } from "../subscription/model.js";
 import { httpError, isValidId, cleanString } from "../../utils/helpers.js";
 
 const CONDITIONS = ["new", "like-new", "used", "refurbished"];
@@ -88,6 +89,7 @@ export async function createListing(req, res) {
   const data = parseListingBody(req.body || {});
   const category = await getCategoryById(data.categoryId.toString());
   if (!category || !category.isActive) throw httpError(400, "Selected category is unavailable");
+  await assertListingQuota(req.userId);
 
   const now = new Date();
   const doc = {
@@ -122,6 +124,12 @@ export async function updateListing(req, res) {
   if (data.categoryId) {
     const category = await getCategoryById(data.categoryId.toString());
     if (!category || !category.isActive) throw httpError(400, "Selected category is unavailable");
+  }
+  // Editing a listing that already occupies a published slot does not consume a
+  // new free slot. Resubmitting a sold/rejected/removed listing as a new pending
+  // listing does, so enforce the quota in that case.
+  if (!PUBLISHED_LISTING_STATUSES.includes(existing.status)) {
+    await assertListingQuota(req.userId, { excludeListingId: id });
   }
   await listingCollection().updateOne(
     { _id: new ObjectId(id) },
@@ -173,6 +181,9 @@ export async function adminModerateListing(req, res) {
   if (!existing) throw httpError(404, "Listing not found");
   if (existing.status !== "pending") {
     throw httpError(400, "Only listings that are pending review can be approved or rejected");
+  }
+  if (status === "approved") {
+    await assertListingQuota(existing.sellerId.toString(), { excludeListingId: id });
   }
   const result = await listingCollection().updateOne(
     { _id: new ObjectId(id), status: "pending" },

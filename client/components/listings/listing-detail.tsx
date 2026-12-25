@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,7 +36,13 @@ interface SessionUserShape {
   id?: string;
   _id?: string;
   address?: string | null;
+  phone?: string | null;
   name?: string | null;
+}
+
+function isValidPhone(value: string) {
+  const digits = value.replace(/\D/g, "");
+  return /^[0-9+\-\s()]+$/.test(value) && digits.length >= 7 && digits.length <= 15;
 }
 
 function Stars({ rating, size = 14 }: { rating: number; size?: number }) {
@@ -72,6 +79,7 @@ export default function ListingDetail({ id }: { id: string }) {
 
   const [orderOpen, setOrderOpen] = useState(false);
   const [shippingAddress, setShippingAddress] = useState("");
+  const [shippingPhone, setShippingPhone] = useState("");
   const [ordering, setOrdering] = useState(false);
   const [orderError, setOrderError] = useState("");
 
@@ -137,13 +145,24 @@ export default function ListingDetail({ id }: { id: string }) {
   }, [session, id]);
 
   useEffect(() => {
-    if (orderOpen) {
-      Promise.resolve().then(() => {
-        setShippingAddress(user?.address || "");
-        setOrderError("");
-      });
-    }
-  }, [orderOpen, user?.address]);
+    if (!orderOpen) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      setShippingAddress(user?.address || "");
+      setShippingPhone(user?.phone || "");
+      setOrderError("");
+    });
+    apiFetch<{ user: { address?: string; phone?: string } }>("/api/users/me", { auth: true })
+      .then(({ user: profile }) => {
+        if (!active) return;
+        if (profile.address) setShippingAddress((prev) => prev || profile.address || "");
+        if (profile.phone) setShippingPhone((prev) => prev || profile.phone || "");
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [orderOpen, user?.address, user?.phone]);
 
   const categoryName = useMemo(() => {
     if (!listing) return "";
@@ -197,13 +216,21 @@ export default function ListingDetail({ id }: { id: string }) {
       setOrderError("Please enter a complete shipping address (at least 10 characters).");
       return;
     }
+    if (!isValidPhone(shippingPhone.trim())) {
+      setOrderError("Please enter a valid mobile number (7 to 15 digits).");
+      return;
+    }
     setOrdering(true);
     setOrderError("");
     try {
       const res = await apiFetch<{ order: { _id: string }; existing?: boolean }>("/api/orders", {
         method: "POST",
         auth: true,
-        body: JSON.stringify({ listingId: id, shippingAddress }),
+        body: JSON.stringify({
+          listingId: id,
+          shippingAddress: shippingAddress.trim(),
+          shippingPhone: shippingPhone.trim(),
+        }),
       });
       toast.success(
         res.existing ? "You already have a pending order â€” continuing to checkout" : "Purchase request created"
@@ -512,7 +539,7 @@ export default function ListingDetail({ id }: { id: string }) {
         open={orderOpen}
         onClose={() => !ordering && setOrderOpen(false)}
         title="Buy Now - confirm shipping details"
-        description="Confirm your shipping address. You will complete payment on the secure checkout page."
+        description="Confirm your shipping address and mobile number. You will complete payment on the secure checkout page."
       >
         <form onSubmit={submitOrder} className="space-y-4">
           <div className="rounded-xl border border-border bg-surface p-4">
@@ -538,6 +565,22 @@ export default function ListingDetail({ id }: { id: string }) {
             />
             <p className="mt-1.5 text-xs text-muted">
               You can update this address later while the order is still awaiting payment.
+            </p>
+          </div>
+          <div>
+            <Label htmlFor="order-phone">Mobile number</Label>
+            <Input
+              id="order-phone"
+              type="tel"
+              inputMode="tel"
+              value={shippingPhone}
+              onChange={(event) => setShippingPhone(event.target.value)}
+              placeholder="e.g. +8801712345678"
+              maxLength={30}
+              required
+            />
+            <p className="mt-1.5 text-xs text-muted">
+              Required so the seller can contact you about delivery.
             </p>
           </div>
           {orderError && (

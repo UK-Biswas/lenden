@@ -218,7 +218,7 @@ export async function getSellerStats(sellerId) {
                       {
                         $and: [
                           { $eq: ["$paymentStatus", "paid"] },
-                          { $in: ["$status", ["confirmed", "shipped"]] },
+                          { $in: ["$status", ["pending", "confirmed", "shipped"]] },
                         ],
                       },
                       1,

@@ -112,6 +112,8 @@ export async function initializeDatabase(db) {
     db.collection("sellerApplications").createIndex({ userId: 1, createdAt: -1 }),
     db.collection("sellerApplications").createIndex({ status: 1, createdAt: -1 }),
     db.collection("notifications").createIndex({ userId: 1, read: 1, createdAt: -1 }),
+    db.collection("subscriptionPayments").createIndex({ sessionId: 1 }, { unique: true }),
+    db.collection("subscriptionPayments").createIndex({ userId: 1, createdAt: -1 }),
   ]);
 
   const categories = db.collection("categories");

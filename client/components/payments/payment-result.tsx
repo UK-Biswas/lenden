@@ -88,7 +88,7 @@ export function PaymentSuccess() {
             </div>
             <h1 className="mt-5 text-2xl font-bold tracking-tight text-primary">Payment successful</h1>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Your payment has been verified by the Lenden server and your order is now confirmed.
+              Your payment has been verified by the Lenden server. Your order is now paid and waiting for the seller to confirm it and arrange delivery.
             </p>
             <div className="mx-auto mt-6 max-w-sm rounded-xl border border-border bg-surface p-4 text-left text-sm">
               <div className="flex items-center justify-between gap-2">

@@ -125,11 +125,11 @@ export async function hasPaidOrderForListing(listingId) {
   );
 }
 
-export async function updateShippingAddress(id, shippingAddress) {
-  return orderCollection().updateOne(
-    { _id: new ObjectId(id) },
-    { $set: { shippingAddress, updatedAt: new Date() } }
-  );
+export async function updateShippingDetails(id, { shippingAddress, shippingPhone }) {
+  const updates = { updatedAt: new Date() };
+  if (shippingAddress !== undefined) updates.shippingAddress = shippingAddress;
+  if (shippingPhone !== undefined) updates.shippingPhone = shippingPhone;
+  return orderCollection().updateOne({ _id: new ObjectId(id) }, { $set: updates });
 }
 
 export async function transitionOrder(id, allowedFrom, status, note) {

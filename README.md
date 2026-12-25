@@ -50,7 +50,7 @@ Lenden.com gives a community a trusted place to trade new and pre-owned goods. S
 
 ### Buyer Dashboard (`/dashboard/user`)
 - Overview cards: **Total Orders Placed**, **Total Amount Spent**, **Wishlist Count**, delivered orders, plus Recent Orders and Recent Reviews.
-- Orders list (`/dashboard/user/orders`) and order details (`/dashboard/user/orders/[id]`): listing details, seller info, amount, payment status, timeline, receipt download for paid orders, "Mark as Delivered" after shipped, "Leave a Review" after delivered (once per delivered order), cancel unpaid order and update shipping address before payment.
+- Orders list (`/dashboard/user/orders`) and order details (`/dashboard/user/orders/[id]`): listing details, seller info, amount, payment status, timeline, receipt download for paid orders, "Mark as Delivered" after shipped, "Leave a Review" after delivered (once per delivered order), cancel unpaid order and update shipping address/mobile before payment. Buyer order views refresh automatically so seller status changes and new timeline entries appear without a manual reload.
 - Reviews (`/dashboard/user/reviews`).
 - Payment history (`/dashboard/user/payments`).
 - Wishlist, become seller (`/dashboard/user/become-seller`) with application form + pending/approved/rejected status; approved users are redirected to the seller dashboard.
@@ -59,11 +59,13 @@ Lenden.com gives a community a trusted place to trade new and pre-owned goods. S
 ### Seller Dashboard (`/dashboard/seller`)
 - Only approved sellers can access the dashboard. Pending sellers see their application status; rejected sellers can reapply; suspended sellers see a suspension notice.
 - Overview: **Total Listings** (active/pending/sold breakdown), **Active Listings**, **Total Orders Received**, **Total Sales Revenue**, **Pending Shipments**, total views and recent orders.
-- Create listing (`/dashboard/seller/listings/create`) with ImgBB uploads or image URLs (up to 6 images), category, condition, price, location and description validation. New and edited listings go to admin moderation.
+- Create listing (`/dashboard/seller/listings/create`) with ImgBB uploads or image URLs (up to 6 images), category, condition, price, location and description validation. New and edited listings go to admin moderation. The form shows free-plan usage and blocks submission with an upgrade link when the backend free listing limit is reached.
+- Free plan and Premium limit: approved sellers can publish up to **5 listings for free** (pending, approved or active listings count toward the limit). After 5 published listings, an active Premium subscription is required before posting another listing; this is enforced on the backend for listing creation, resubmission of sold/rejected/removed listings and admin approval, returning `403` with a clear upgrade message. Editing an existing published listing stays allowed.
+- Subscription (`/dashboard/seller/subscription`): shows free listing usage, Premium status/expiry, upgrade/extend button using Stripe Checkout and server verification. Lenden Seller Premium costs **BDT 500 for 30 days** by default (configurable with `PREMIUM_PRICE_BDT`); Premium extends `premiumUntil` by 30 days and unlocks unlimited listings while active.
 - Image uploads (listings, profile pictures, seller verification documents and category images) are sent as multipart form data to the authenticated Express route `POST /api/uploads/image`; the backend validates file size/MIME/magic bytes, uploads to ImgBB using `IMGBB_API_KEY` and returns the hosted URL, which the existing forms save to MongoDB. The key never reaches the browser.
 - My Listings (`/dashboard/seller/listings`) and edit (`/dashboard/seller/listings/[id]/edit`).
-- My Sales (`/dashboard/seller/sales`): search/filter orders, mark paid confirmed orders as shipped, mark deliveries complete, view timeline.
-- Payment history (`/dashboard/seller/payments`), purchases (`/dashboard/seller/purchases`, `/dashboard/seller/purchases/[id]`), profile, subscription/status page.
+- My Sales (`/dashboard/seller/sales`): search/filter orders, see full buyer details (name, email, mobile number and delivery address) along with product, amount and payment status, confirm paid pending orders, mark confirmed orders as shipped, mark shipped orders as delivered and view timeline.
+- Payment history (`/dashboard/seller/payments`), purchases (`/dashboard/seller/purchases`, `/dashboard/seller/purchases/[id]`), profile, subscription page.
 
 ### Admin Dashboard (`/dashboard/admin`)
 - Overview: Total Users, Total Sellers (pending + approved), Total Listings (active/pending/sold), Total Orders, Total Revenue, recent orders and **monthly listing & order trend charts built with MongoDB aggregation**.
@@ -81,16 +83,18 @@ Lenden.com gives a community a trusted place to trade new and pre-owned goods. S
 - Every dashboard has a notification bell with unread badge, recent notifications, mark-one-read, mark-all-read and click-through links.
 - Success/failure actions use Sonner toasts.
 - Backend notifications (persisted in MongoDB `notifications`):
-  - Sellers are notified when a listing is approved/rejected and when a new order is placed.
-  - Buyers are notified when a seller application is approved/rejected, on payment success, when an order ships, and on refunds.
+  - Sellers are notified when a listing is approved/rejected, when a new order is placed, when an order is paid, when a buyer marks an order delivered, when an order is cancelled/refunded and when Premium is activated.
+  - Buyers are notified when a seller application is approved/rejected, on payment success, when a seller confirms an order, when an order ships, when it is marked delivered and on refunds.
   - Buyers/sellers are notified about order delivery/cancellation milestones.
   - Sellers are notified when their account is approved/rejected, suspended/reactivated or banned/unbanned.
 
 ### Payments, Orders and Reviews
 - Order flow: `pending -> confirmed -> shipped -> delivered`, with `cancelled` and `refunded` as closed states.
+- Checkout requires a mobile number: "Buy Now" asks for a shipping address and a valid mobile number (7-15 digits), and the backend requires `shippingPhone` when creating or updating shipping details and before starting payment. The mobile number is shown to the buyer and seller with the delivery address.
 - Payment status tracked separately: `unpaid`, `paid`, `failed`, `refunded`.
 - Stripe Checkout amount is derived server-side from the order; the frontend success page is never trusted alone.
 - Stripe webhook (`/api/payments/webhook`) uses raw-body signature verification and works on a cold server start (DB middleware mounted on the route).
+- After verified payment, the order stays `pending` while payment status becomes `paid` (timeline: "Payment verified. Awaiting seller confirmation."). The seller then confirms the paid order (`pending -> confirmed`), marks it shipped (`confirmed -> shipped`) and can mark it delivered (`shipped -> delivered`); the buyer can also mark shipped orders delivered. Each transition is written to the order timeline; unauthorized or out-of-order transitions are rejected by the backend.
 - Verified transactions are stored in the `payments` collection; duplicate payments are prevented; cancelled, refunded or already-paid orders cannot be paid again; failed payments can be retried.
 - Refunds: admin refund updates the order/payment ledger and attempts a real Stripe refund when a payment intent exists (seeded demo payments fall back to a local refund with a clear note).
 - Reviews are allowed only by the buyer of a delivered order, once per order, with a 1-5 star rating and comment.
@@ -223,6 +227,7 @@ Never commit `.env` files. See `client/.env.example` and `server/.env.example` f
 - `JWT_ISSUER`, `JWT_AUDIENCE` (default to `CLIENT_URL` / `http://localhost:3000`)
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `BUYER_PASSWORD`, `SELLER_PASSWORD` (optional seed overrides)
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CURRENCY`
+- `PREMIUM_PRICE_BDT` (optional, default `500` BDT for 30 days of Seller Premium)
 - `IMGBB_API_KEY`
 - `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.1-flash-lite`, automatic fallback to `gemini-3.5-flash-lite`) - backend only
 
@@ -244,6 +249,7 @@ Change these credentials for any real deployment.
 - `/api/categories` (public active list; admin CRUD on `/api/categories/all`, `/`, `/:id`)
 - `/api/listings` (public browse/search/filter/sort/pagination, `featured`, `context`, detail; approved-seller CRUD; admin moderation)
 - `/api/seller/listings`, `/api/seller/orders`, `/api/seller/payments`
+- `/api/seller/subscription` (`GET` status/usage, `POST /checkout`, `POST /verify`)
 - `/api/users/me`, `/api/users/me/stats`, `/api/users/wishlist`, `/api/users/wishlist/:listingId`
 - `/api/orders` (buyer/seller/admin order flow)
 - `/api/payments/checkout`, `/api/payments/verify`, `/api/payments/mine`, `/api/payments/webhook`

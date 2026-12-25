@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Loader2, PackagePlus, ShieldAlert, Trash2 } from "lucide-react";
+import { CalendarClock, ImagePlus, Loader2, PackagePlus, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch, uploadImage } from "@/lib/api";
-import type { Category, User } from "@/lib/types";
-import { CONDITION_LABELS } from "@/lib/format";
+import type { Category, SubscriptionStatus, User } from "@/lib/types";
+import { CONDITION_LABELS, formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ export default function AddProductForm() {
   const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
   const [sellerStatus, setSellerStatus] = useState<string | null>(null);
+  const [subscription, setSubscription] = useState<SubscriptionStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -47,15 +48,20 @@ export default function AddProductForm() {
       setCategories(catRes.categories || []);
       setSellerStatus(meRes.user.sellerStatus || null);
       setLocation((prev) => prev || meRes.user.address || "");
-      if (meRes.user.businessName && !title) {
-        // Keep the form blank; business name is shown only as guidance.
+      if (meRes.user.role === "seller" && meRes.user.sellerStatus === "approved") {
+        const subscriptionRes = await apiFetch<SubscriptionStatus>("/api/seller/subscription", {
+          auth: true,
+        });
+        setSubscription(subscriptionRes);
+      } else {
+        setSubscription(null);
       }
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Could not load product form");
     } finally {
       setLoading(false);
     }
-  }, [title]);
+  }, []);
 
   useEffect(() => {
     Promise.resolve().then(load);
@@ -184,6 +190,8 @@ export default function AddProductForm() {
   }
 
   const notApproved = sellerStatus !== "approved";
+  const premiumActive = Boolean(subscription?.premiumActive);
+  const quotaBlocked = Boolean(subscription && !subscription.canPublish);
 
   return (
     <div>
@@ -206,6 +214,57 @@ export default function AddProductForm() {
           <Link href="/become-seller" className="shrink-0">
             <Button variant="outline" size="sm">Complete Verification</Button>
           </Link>
+        </div>
+      )}
+
+      {!notApproved && subscription && (
+        <div
+          className={`mb-5 flex flex-col gap-3 rounded-2xl border p-4 text-sm sm:flex-row sm:items-center sm:justify-between ${
+            quotaBlocked
+              ? "border-amber-200 bg-amber-50 text-amber-900"
+              : premiumActive
+                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                : "border-border bg-surface text-foreground"
+          }`}
+        >
+          <p className="flex items-start gap-2">
+            {premiumActive ? (
+              <Sparkles className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+            ) : quotaBlocked ? (
+              <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+            ) : (
+              <CalendarClock className="mt-0.5 size-4 shrink-0 text-secondary" />
+            )}
+            <span>
+              {premiumActive ? (
+                <>
+                  <strong className="font-semibold">Premium plan active.</strong> You can publish
+                  unlimited listings
+                  {subscription.premiumUntil ? ` until ${formatDate(subscription.premiumUntil)}` : ""}.
+                </>
+              ) : quotaBlocked ? (
+                <>
+                  <strong className="font-semibold">Free listing limit reached.</strong> You have
+                  published {subscription.publishedListings} of {subscription.freeListingLimit} free
+                  listings. Upgrade to Premium to publish another listing.
+                </>
+              ) : (
+                <>
+                  <strong className="font-semibold">Free plan:</strong>{" "}
+                  {subscription.publishedListings} of {subscription.freeListingLimit} listings used —{" "}
+                  {subscription.remainingFree} free listing
+                  {subscription.remainingFree === 1 ? "" : "s"} remaining.
+                </>
+              )}
+            </span>
+          </p>
+          {!premiumActive && (
+            <Link href="/dashboard/seller/subscription" className="shrink-0">
+              <Button variant={quotaBlocked ? "secondary" : "outline"} size="sm">
+                <Sparkles /> Upgrade to Premium
+              </Button>
+            </Link>
+          )}
         </div>
       )}
 
@@ -393,10 +452,20 @@ export default function AddProductForm() {
                 <li>• Set a fair price — buyers compare across listings.</li>
                 <li>• New and edited listings go back to <strong className="text-foreground">pending</strong> until an admin approves them.</li>
                 <li>• Listings with active confirmed orders cannot be edited or deleted.</li>
+                <li>• The free plan includes up to 5 published listings. Premium unlocks unlimited listings.</li>
               </ul>
               {error && (
                 <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
                   {error}
+                </p>
+              )}
+              {quotaBlocked && (
+                <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800">
+                  Your free listing limit is reached.{" "}
+                  <Link href="/dashboard/seller/subscription" className="font-semibold underline">
+                    Upgrade to Premium
+                  </Link>{" "}
+                  on the Subscription page to post another product.
                 </p>
               )}
               <Button
@@ -404,7 +473,7 @@ export default function AddProductForm() {
                 variant="secondary"
                 size="lg"
                 className="mt-5 w-full"
-                disabled={submitting || uploading || notApproved}
+                disabled={submitting || uploading || notApproved || quotaBlocked}
               >
                 {submitting ? <Loader2 className="animate-spin" /> : <PackagePlus />}
                 {submitting ? "Submitting listing..." : "Submit Listing for Approval"}

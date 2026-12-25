@@ -7,7 +7,7 @@ import {
   listOrdersForUser,
   getExistingPendingOrder,
   hasPaidOrderForListing,
-  updateShippingAddress,
+  updateShippingDetails,
   transitionOrder,
   adminListOrders,
 } from "./model.js";
@@ -22,10 +22,20 @@ function validateAddress(value) {
   return address;
 }
 
+function validatePhone(value) {
+  const phone = cleanString(value, 30);
+  const digits = phone.replace(/\D/g, "");
+  if (!/^[0-9+\-\s()]+$/.test(phone) || digits.length < 7 || digits.length > 15) {
+    throw httpError(400, "A valid mobile number is required");
+  }
+  return phone;
+}
+
 export async function createOrderHandler(req, res) {
   const listingId = req.body?.listingId;
   if (!isValidId(listingId)) throw httpError(400, "Invalid listing ID");
   const shippingAddress = validateAddress(req.body?.shippingAddress);
+  const shippingPhone = validatePhone(req.body?.shippingPhone ?? req.body?.phone);
 
   const listing = await listingCollection().findOne({
     _id: new ObjectId(listingId),
@@ -48,7 +58,7 @@ export async function createOrderHandler(req, res) {
 
   const existingPending = await getExistingPendingOrder(req.userId, listingId);
   if (existingPending) {
-    await updateShippingAddress(existingPending._id.toString(), shippingAddress);
+    await updateShippingDetails(existingPending._id.toString(), { shippingAddress, shippingPhone });
     return res.json({ order: await getOrderDetailed(existingPending._id.toString()), existing: true });
   }
 
@@ -62,6 +72,7 @@ export async function createOrderHandler(req, res) {
     status: "pending",
     paymentStatus: "unpaid",
     shippingAddress,
+    shippingPhone,
     snapshot: {
       title: listing.title,
       images: listing.images,
@@ -118,15 +129,16 @@ export async function updateShipping(req, res) {
     throw httpError(400, "Shipping details can only be changed before payment");
   }
   const shippingAddress = validateAddress(req.body?.shippingAddress);
-  await updateShippingAddress(id, shippingAddress);
-  res.json({ message: "Shipping address updated", order: await getOrderDetailed(id) });
+  const shippingPhone = validatePhone(req.body?.shippingPhone ?? req.body?.phone ?? order.shippingPhone);
+  await updateShippingDetails(id, { shippingAddress, shippingPhone });
+  res.json({ message: "Shipping details updated", order: await getOrderDetailed(id) });
 }
 
 export async function updateOrderStatus(req, res) {
   const { id } = req.params;
   if (!isValidId(id)) throw httpError(400, "Invalid order ID");
   const target = req.body?.status;
-  if (!["shipped", "delivered", "cancelled"].includes(target)) {
+  if (!["confirmed", "shipped", "delivered", "cancelled"].includes(target)) {
     throw httpError(400, "Invalid order status");
   }
   const order = await getOrderRaw(id);
@@ -139,7 +151,12 @@ export async function updateOrderStatus(req, res) {
 
   let allowedFrom = [];
   let note = "";
-  if (target === "shipped") {
+  if (target === "confirmed") {
+    if (!isSeller && !isAdmin) throw httpError(403, "Only the seller can confirm an order");
+    if (order.paymentStatus !== "paid") throw httpError(400, "Order must be paid before it can be confirmed");
+    allowedFrom = ["pending"];
+    note = "Seller confirmed the order";
+  } else if (target === "shipped") {
     if (!isSeller && !isAdmin) throw httpError(403, "Only the seller can mark an order as shipped");
     if (order.paymentStatus !== "paid") throw httpError(400, "Order must be paid before shipping");
     allowedFrom = ["confirmed"];
@@ -158,7 +175,15 @@ export async function updateOrderStatus(req, res) {
   const updated = await transitionOrder(id, allowedFrom, target, note);
   if (!updated) throw httpError(400, `Cannot change order from ${order.status} to ${target}`);
   const title = order.snapshot?.title || "your order";
-  if (target === "shipped") {
+  if (target === "confirmed") {
+    await notify(order.buyerId, {
+      type: "order_confirmed",
+      title: "Order confirmed",
+      message: `The seller confirmed your order for "${title}". They will prepare it for shipping.`,
+      link: `/dashboard/user/orders/${id}`,
+      meta: { orderId: id },
+    });
+  } else if (target === "shipped") {
     await notify(order.buyerId, {
       type: "order_shipped",
       title: "Your order has shipped",
@@ -167,13 +192,32 @@ export async function updateOrderStatus(req, res) {
       meta: { orderId: id },
     });
   } else if (target === "delivered") {
-    await notify(order.sellerId, {
-      type: "order_delivered",
-      title: "Order marked as delivered",
-      message: `The buyer confirmed delivery for "${title}".`,
-      link: "/dashboard/seller/sales",
-      meta: { orderId: id },
-    });
+    if (isBuyer) {
+      await notify(order.sellerId, {
+        type: "order_delivered",
+        title: "Order marked as delivered",
+        message: `The buyer confirmed delivery for "${title}".`,
+        link: "/dashboard/seller/sales",
+        meta: { orderId: id },
+      });
+    } else {
+      await notify(order.buyerId, {
+        type: "order_delivered",
+        title: "Order delivered",
+        message: `The seller marked "${title}" as delivered. You can now leave a review.`,
+        link: `/dashboard/user/orders/${id}`,
+        meta: { orderId: id },
+      });
+      if (!isSeller) {
+        await notify(order.sellerId, {
+          type: "order_delivered",
+          title: "Order marked as delivered",
+          message: `Order "${title}" was marked as delivered.`,
+          link: "/dashboard/seller/sales",
+          meta: { orderId: id },
+        });
+      }
+    }
   } else if (target === "cancelled") {
     await notify(order.sellerId, {
       type: "order_cancelled",

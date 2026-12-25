@@ -14,6 +14,8 @@ export interface User {
   image?: string;
   businessName?: string;
   businessDescription?: string;
+  premiumPlan?: "premium" | "free" | string | null;
+  premiumUntil?: string | null;
   wishlist?: string[];
   createdAt?: string;
 }
@@ -57,6 +59,7 @@ export interface Order {
   status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled" | "refunded";
   paymentStatus: "unpaid" | "paid" | "failed" | "refunded";
   shippingAddress: string;
+  shippingPhone?: string;
   snapshot?: { title: string; images: string[]; price: number; condition: string; location: string };
   timeline?: { status: string; note?: string; at: string }[];
   createdAt: string;
@@ -91,6 +94,19 @@ export interface Payment {
   order?: Partial<Order>;
   buyer?: Partial<User>;
   seller?: Partial<User>;
+}
+
+export interface SubscriptionStatus {
+  plan: "free" | "premium";
+  premiumActive: boolean;
+  premiumUntil: string | null;
+  freeListingLimit: number;
+  publishedListings: number;
+  remainingFree: number;
+  canPublish: boolean;
+  priceBdt: number;
+  durationDays: number;
+  stripeConfigured: boolean;
 }
 
 export interface SellerApplication {
