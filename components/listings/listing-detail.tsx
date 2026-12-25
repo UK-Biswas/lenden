@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -206,7 +206,7 @@ export default function ListingDetail({ id }: { id: string }) {
         body: JSON.stringify({ listingId: id, shippingAddress }),
       });
       toast.success(
-        res.existing ? "You already have a pending order — continuing to checkout" : "Purchase request created"
+        res.existing ? "You already have a pending order â€” continuing to checkout" : "Purchase request created"
       );
       setOrderOpen(false);
       router.push(`/checkout/${res.order._id}`);
@@ -415,7 +415,7 @@ export default function ListingDetail({ id }: { id: string }) {
             ) : (
               <div className="mt-5 grid gap-2.5">
                 <Button size="lg" variant="secondary" onClick={startPurchase}>
-                  <ShoppingBag /> Make Purchase Request
+                  <ShoppingBag /> Buy Now
                 </Button>
                 <Button
                   size="lg"
@@ -511,7 +511,7 @@ export default function ListingDetail({ id }: { id: string }) {
       <Modal
         open={orderOpen}
         onClose={() => !ordering && setOrderOpen(false)}
-        title="Make a purchase request"
+        title="Buy Now - confirm shipping details"
         description="Confirm your shipping address. You will complete payment on the secure checkout page."
       >
         <form onSubmit={submitOrder} className="space-y-4">
@@ -520,7 +520,7 @@ export default function ListingDetail({ id }: { id: string }) {
               <div>
                 <p className="text-sm font-semibold text-primary">{listing.title}</p>
                 <p className="mt-1 text-xs text-muted">
-                  {CONDITION_LABELS[listing.condition] || listing.condition} · {listing.location}
+                  {CONDITION_LABELS[listing.condition] || listing.condition} Â· {listing.location}
                 </p>
               </div>
               <p className="shrink-0 text-lg font-bold text-primary">{formatBDT(listing.price)}</p>
@@ -563,3 +563,4 @@ export default function ListingDetail({ id }: { id: string }) {
     </div>
   );
 }
+

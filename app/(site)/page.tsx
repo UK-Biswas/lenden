@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
@@ -56,7 +56,7 @@ const FAQS = [
   {
     question: "When can I leave a review?",
     answer:
-      "Reviews open only after your order is marked delivered. Each buyer can submit one review per delivered order with a 1–5 star rating and a written comment.",
+      "Reviews open only after your order is marked delivered. Each buyer can submit one review per delivered order with a 1â€“5 star rating and a written comment.",
   },
   {
     question: "How do I become a seller?",
@@ -95,7 +95,7 @@ export default async function HomePage() {
   const featuredIds = new Set(displayFeatured.map((listing) => listing._id));
   const freshItems = newest.items.filter((listing) => !featuredIds.has(listing._id)).slice(0, 4);
   const heroListings = featured.items.length ? featured.items : newest.items.slice(0, 4);
-  const averageRating = stats.avgRating > 0 ? stats.avgRating.toFixed(1) : "—";
+  const averageRating = stats.avgRating > 0 ? stats.avgRating.toFixed(1) : "â€”";
 
   return (
     <>
@@ -146,7 +146,7 @@ export default async function HomePage() {
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">Browse by category</p>
             <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-              Find what you need
+              Popular Categories
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
               Explore curated categories filled with moderated listings from approved sellers across Bangladesh.
@@ -467,7 +467,7 @@ export default async function HomePage() {
                     </div>
                     <span className="text-[11px] font-medium text-muted">{formatDate(review.createdAt)}</span>
                   </div>
-                  <p className="mt-4 flex-1 text-sm leading-6 text-foreground/85">“{review.comment}”</p>
+                  <p className="mt-4 flex-1 text-sm leading-6 text-foreground/85">â€œ{review.comment}â€</p>
                   <div className="mt-5 flex items-center gap-3 border-t border-border pt-4">
                     <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-secondary to-primary text-[11px] font-bold text-white">
                       {reviewerInitials(review.reviewer?.name)}
@@ -580,3 +580,4 @@ export default async function HomePage() {
     </>
   );
 }
+
