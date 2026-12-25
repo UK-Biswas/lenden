@@ -445,6 +445,7 @@ export default function SellerRequestsView({
                 {detailOrder.shippingAddress}
               </p>
             </div>
+            <OrderStatusTracker status={detailOrder.status} />
             {detailOrder.timeline && detailOrder.timeline.length > 0 && (
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted">Timeline</p>
@@ -462,10 +463,56 @@ export default function SellerRequestsView({
                 </ol>
               </div>
             )}
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={() => setDetailOrder(null)}>
-                Close
-              </Button>
+            <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[11px] leading-4 text-muted">
+                {detailOrder.status === "pending" && detailOrder.paymentStatus !== "paid" &&
+                  "Waiting for the buyer to complete payment before this order can be confirmed."}
+                {detailOrder.status === "pending" && detailOrder.paymentStatus === "paid" &&
+                  "Payment received. Confirm this order to start fulfilment."}
+                {detailOrder.status === "confirmed" && detailOrder.paymentStatus === "paid" &&
+                  "Order confirmed. Mark as shipped when handed to the courier."}
+                {detailOrder.status === "shipped" &&
+                  "Order shipped. Mark as delivered once the buyer receives it."}
+                {(detailOrder.status === "delivered" ||
+                  ["cancelled", "refunded"].includes(detailOrder.status)) &&
+                  "No further status action is needed for this order."}
+              </p>
+              <div className="flex flex-wrap justify-end gap-2">
+                {detailOrder.status === "pending" && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => updateStatus(detailOrder, "confirmed")}
+                    disabled={busyId === detailOrder._id || detailOrder.paymentStatus !== "paid"}
+                  >
+                    <CheckCircle2 /> {busyId === detailOrder._id ? "Updating..." : "Confirm Order"}
+                  </Button>
+                )}
+                {detailOrder.status === "confirmed" && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => updateStatus(detailOrder, "shipped")}
+                    disabled={busyId === detailOrder._id || detailOrder.paymentStatus !== "paid"}
+                  >
+                    <Truck /> {busyId === detailOrder._id ? "Updating..." : "Mark as Shipped"}
+                  </Button>
+                )}
+                {detailOrder.status === "shipped" && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => updateStatus(detailOrder, "delivered")}
+                    disabled={busyId === detailOrder._id}
+                  >
+                    <CheckCircle2 /> {busyId === detailOrder._id ? "Updating..." : "Mark as Delivered"}
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  onClick={() => setDetailOrder(null)}
+                  disabled={busyId === detailOrder._id}
+                >
+                  Close
+                </Button>
+              </div>
             </div>
           </div>
         )}
