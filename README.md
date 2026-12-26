@@ -89,6 +89,7 @@ Lenden.com gives a community a trusted place to trade new and pre-owned goods. S
   - Sellers are notified when their account is approved/rejected, suspended/reactivated or banned/unbanned.
 
 ### Payments, Orders and Reviews
+- Checkout (`/checkout/[orderId]`) offers two payment options: **Cash on Delivery (COD)** saves `paymentMethod: "cod"` with `paymentStatus: "unpaid"` and places the order without Stripe; **Online Payment** keeps the hosted Stripe Checkout flow. COD orders are paid in cash when marked delivered.
 - Order flow: `pending -> confirmed -> shipped -> delivered`, with `cancelled` and `refunded` as closed states.
 - Checkout requires a mobile number: "Buy Now" asks for a shipping address and a valid mobile number (7-15 digits), and the backend requires `shippingPhone` when creating or updating shipping details and before starting payment. The mobile number is shown to the buyer and seller with the delivery address.
 - Payment status tracked separately: `unpaid`, `paid`, `failed`, `refunded`.

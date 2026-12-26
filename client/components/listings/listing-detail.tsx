@@ -458,8 +458,8 @@ export default function ListingDetail({ id }: { id: string }) {
 
             <p className="mt-4 flex items-start gap-2 rounded-xl bg-surface p-3 text-xs leading-5 text-muted">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-secondary" />
-              You will complete payment on the secure checkout page. Orders are only confirmed after
-              Stripe payment is verified by our backend.
+              You will choose Cash on Delivery or online payment with Stripe on the secure checkout
+              page. Online payments are only marked paid after backend verification.
             </p>
           </Card>
 
@@ -539,7 +539,7 @@ export default function ListingDetail({ id }: { id: string }) {
         open={orderOpen}
         onClose={() => !ordering && setOrderOpen(false)}
         title="Buy Now - confirm shipping details"
-        description="Confirm your shipping address and mobile number. You will complete payment on the secure checkout page."
+        description="Confirm your shipping address and mobile number. Choose Cash on Delivery or online Stripe payment on the checkout page."
       >
         <form onSubmit={submitOrder} className="space-y-4">
           <div className="rounded-xl border border-border bg-surface p-4">

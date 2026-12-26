@@ -132,12 +132,37 @@ export async function updateShippingDetails(id, { shippingAddress, shippingPhone
   return orderCollection().updateOne({ _id: new ObjectId(id) }, { $set: updates });
 }
 
-export async function transitionOrder(id, allowedFrom, status, note) {
+export async function transitionOrder(id, allowedFrom, status, note, updateFields = {}) {
+  const now = new Date();
   return orderCollection().findOneAndUpdate(
     { _id: new ObjectId(id), status: { $in: allowedFrom } },
     {
-      $set: { status, updatedAt: new Date() },
-      $push: { timeline: { status, note, at: new Date() } },
+      $set: { ...updateFields, status, updatedAt: now },
+      $push: { timeline: { status, note, at: now } },
+    },
+    { returnDocument: "after" }
+  );
+}
+
+export async function markOrderCashOnDelivery(id, buyerId) {
+  const now = new Date();
+  return orderCollection().findOneAndUpdate(
+    {
+      _id: new ObjectId(id),
+      buyerId: new ObjectId(buyerId),
+      status: "pending",
+      paymentStatus: "unpaid",
+      paymentMethod: { $ne: "cod" },
+    },
+    {
+      $set: { paymentMethod: "cod", updatedAt: now },
+      $push: {
+        timeline: {
+          status: "pending",
+          note: "Cash on Delivery selected. Pay when your order is delivered.",
+          at: now,
+        },
+      },
     },
     { returnDocument: "after" }
   );

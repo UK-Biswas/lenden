@@ -226,8 +226,10 @@ export default function SellerRequestsView({
             const snapshot = order.snapshot;
             const image = snapshot?.images?.[0];
             const isBusy = busyId === order._id;
-            const canConfirm = order.status === "pending" && order.paymentStatus === "paid";
-            const canShip = order.status === "confirmed" && order.paymentStatus === "paid";
+            const isCod = order.paymentMethod === "cod";
+            const paymentSettled = order.paymentStatus === "paid" || isCod;
+            const canConfirm = order.status === "pending" && paymentSettled;
+            const canShip = order.status === "confirmed" && paymentSettled;
             const canDeliver = order.status === "shipped";
             const buyerPhone = order.shippingPhone || order.buyer?.phone || "";
 
@@ -246,6 +248,7 @@ export default function SellerRequestsView({
                     <Badge variant={statusTone(order.paymentStatus)}>
                       Payment: {titleCase(order.paymentStatus)}
                     </Badge>
+                    {isCod && <Badge variant="outline">Cash on Delivery</Badge>}
                   </div>
                 </div>
 
@@ -329,21 +332,23 @@ export default function SellerRequestsView({
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Fulfilment
                       </p>
-                      {order.paymentStatus !== "paid" && order.status === "pending" && (
+                      {!paymentSettled && order.status === "pending" && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
                           Waiting for the buyer to complete payment. Do not confirm or ship unpaid orders.
                         </p>
                       )}
                       {canConfirm && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
-                          Payment is received. Confirm this order to let the buyer know you are preparing
-                          it for shipment.
+                          {isCod
+                            ? "Cash on Delivery order placed. Confirm this order to start fulfilment; collect payment in cash on delivery."
+                            : "Payment is received. Confirm this order to let the buyer know you are preparing it for shipment."}
                         </p>
                       )}
-                      {order.status === "confirmed" && order.paymentStatus === "paid" && (
+                      {order.status === "confirmed" && paymentSettled && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
-                          Order confirmed. Prepare the item and mark it as shipped when handed to the
-                          courier.
+                          {isCod
+                            ? "Order confirmed. Prepare the item, mark it as shipped when handed to the courier, and collect cash on delivery."
+                            : "Order confirmed. Prepare the item and mark it as shipped when handed to the courier."}
                         </p>
                       )}
                       {order.status === "shipped" && (
@@ -418,6 +423,9 @@ export default function SellerRequestsView({
               <Badge variant={statusTone(detailOrder.paymentStatus)}>
                 Payment: {titleCase(detailOrder.paymentStatus)}
               </Badge>
+              {detailOrder.paymentMethod === "cod" && (
+                <Badge variant="outline">Cash on Delivery</Badge>
+              )}
             </div>
             <div className="rounded-xl border border-border bg-surface/60 p-4 text-sm">
               <p className="font-semibold text-primary">
@@ -465,12 +473,20 @@ export default function SellerRequestsView({
             )}
             <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[11px] leading-4 text-muted">
-                {detailOrder.status === "pending" && detailOrder.paymentStatus !== "paid" &&
+                {detailOrder.status === "pending" &&
+                  detailOrder.paymentStatus !== "paid" &&
+                  detailOrder.paymentMethod !== "cod" &&
                   "Waiting for the buyer to complete payment before this order can be confirmed."}
-                {detailOrder.status === "pending" && detailOrder.paymentStatus === "paid" &&
-                  "Payment received. Confirm this order to start fulfilment."}
-                {detailOrder.status === "confirmed" && detailOrder.paymentStatus === "paid" &&
-                  "Order confirmed. Mark as shipped when handed to the courier."}
+                {detailOrder.status === "pending" &&
+                  (detailOrder.paymentStatus === "paid" || detailOrder.paymentMethod === "cod") &&
+                  (detailOrder.paymentMethod === "cod"
+                    ? "Cash on Delivery order placed. Confirm this order to start fulfilment and collect payment on delivery."
+                    : "Payment received. Confirm this order to start fulfilment.")}
+                {detailOrder.status === "confirmed" &&
+                  (detailOrder.paymentStatus === "paid" || detailOrder.paymentMethod === "cod") &&
+                  (detailOrder.paymentMethod === "cod"
+                    ? "Order confirmed. Mark as shipped when handed to the courier and collect payment on delivery."
+                    : "Order confirmed. Mark as shipped when handed to the courier.")}
                 {detailOrder.status === "shipped" &&
                   "Order shipped. Mark as delivered once the buyer receives it."}
                 {(detailOrder.status === "delivered" ||
@@ -482,7 +498,10 @@ export default function SellerRequestsView({
                   <Button
                     variant="secondary"
                     onClick={() => updateStatus(detailOrder, "confirmed")}
-                    disabled={busyId === detailOrder._id || detailOrder.paymentStatus !== "paid"}
+                    disabled={
+                      busyId === detailOrder._id ||
+                      (detailOrder.paymentStatus !== "paid" && detailOrder.paymentMethod !== "cod")
+                    }
                   >
                     <CheckCircle2 /> {busyId === detailOrder._id ? "Updating..." : "Confirm Order"}
                   </Button>
@@ -491,7 +510,10 @@ export default function SellerRequestsView({
                   <Button
                     variant="secondary"
                     onClick={() => updateStatus(detailOrder, "shipped")}
-                    disabled={busyId === detailOrder._id || detailOrder.paymentStatus !== "paid"}
+                    disabled={
+                      busyId === detailOrder._id ||
+                      (detailOrder.paymentStatus !== "paid" && detailOrder.paymentMethod !== "cod")
+                    }
                   >
                     <Truck /> {busyId === detailOrder._id ? "Updating..." : "Mark as Shipped"}
                   </Button>

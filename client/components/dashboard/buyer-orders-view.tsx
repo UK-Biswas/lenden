@@ -308,7 +308,9 @@ export default function BuyerOrdersView({
             const snapshot = order.snapshot;
             const image = snapshot?.images?.[0] || order.listing?.images?.[0];
             const isBusy = busyId === order._id;
-            const isPayable = order.status === "pending" && order.paymentStatus === "unpaid";
+            const isCod = order.paymentMethod === "cod";
+            const isUnpaidPending = order.status === "pending" && order.paymentStatus === "unpaid";
+            const isPayable = isUnpaidPending && !isCod;
             const canConfirmDelivery = order.status === "shipped";
             const canReview = order.status === "delivered" && !review;
 
@@ -332,6 +334,7 @@ export default function BuyerOrdersView({
                     <Badge variant={statusTone(order.paymentStatus)}>
                       Payment: {titleCase(order.paymentStatus)}
                     </Badge>
+                    {isCod && <Badge variant="outline">Cash on Delivery</Badge>}
                   </div>
                 </div>
 
@@ -425,6 +428,12 @@ export default function BuyerOrdersView({
                           Complete payment to submit this order to the seller for confirmation.
                         </p>
                       )}
+                      {isUnpaidPending && isCod && (
+                        <p className="mt-1.5 text-sm leading-5 text-muted">
+                          Cash on Delivery order placed. Pay cash when your order is delivered.
+                          Waiting for the seller to confirm your order.
+                        </p>
+                      )}
                       {order.status === "pending" && order.paymentStatus === "paid" && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
                           Payment verified. Waiting for the seller to confirm your order.
@@ -462,13 +471,15 @@ export default function BuyerOrdersView({
                     </div>
 
                     <div className="grid gap-2">
-                      {isPayable && (
+                      {isUnpaidPending && (
                         <>
-                          <Link href={`/checkout/${order._id}`}>
-                            <Button variant="secondary" className="w-full">
-                              Pay Now — {formatBDT(order.amount)}
-                            </Button>
-                          </Link>
+                          {isPayable && (
+                            <Link href={`/checkout/${order._id}`}>
+                              <Button variant="secondary" className="w-full">
+                                Pay Now — {formatBDT(order.amount)}
+                              </Button>
+                            </Link>
+                          )}
                           <div className="grid grid-cols-2 gap-2">
                             <Button variant="outline" size="sm" onClick={() => openAddressModal(order)}>
                               <Pencil /> Address
@@ -529,10 +540,12 @@ export default function BuyerOrdersView({
                         </div>
                       )}
 
-                      {order.status === "pending" && order.paymentStatus === "unpaid" && (
+                      {isUnpaidPending && (
                         <p className="flex items-start gap-1.5 text-[11px] leading-4 text-muted">
                           <XCircle className="mt-0.5 size-3.5 shrink-0" />
-                          Unpaid orders are not yet confirmed. You can cancel at any time before payment.
+                          {isCod
+                            ? "Cash on Delivery orders are paid in cash when delivered. You can cancel while this order is pending."
+                            : "Unpaid orders are not yet confirmed. You can cancel at any time before payment."}
                         </p>
                       )}
                     </div>

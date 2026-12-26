@@ -58,6 +58,7 @@ export interface Order {
   amount: number;
   status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled" | "refunded";
   paymentStatus: "unpaid" | "paid" | "failed" | "refunded";
+  paymentMethod?: "cod" | "stripe";
   shippingAddress: string;
   shippingPhone?: string;
   snapshot?: { title: string; images: string[]; price: number; condition: string; location: string };

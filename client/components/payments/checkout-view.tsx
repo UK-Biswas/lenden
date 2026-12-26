@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  Banknote,
   Calendar,
   CheckCircle2,
   Clock,
@@ -13,7 +14,6 @@ import {
   MapPin,
   Package,
   Pencil,
-  ShieldCheck,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -43,6 +43,8 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState("");
+  const [codPlacing, setCodPlacing] = useState(false);
+  const [codError, setCodError] = useState("");
   const [addressOpen, setAddressOpen] = useState(false);
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
@@ -92,6 +94,29 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
       setPayError(message);
       toast.error(message);
       setPaying(false);
+    }
+  }
+
+  async function placeCodOrder() {
+    if (paying || codPlacing || !order?.shippingPhone) return;
+    setCodPlacing(true);
+    setCodError("");
+    setPayError("");
+    try {
+      const res = await apiFetch<{ message?: string; order?: Order; existing?: boolean }>(
+        `/api/orders/${orderId}/payment-method`,
+        { method: "PATCH", auth: true, body: JSON.stringify({ paymentMethod: "cod" }) }
+      );
+      toast.success(res.message || "Cash on Delivery order placed");
+      if (res.order?.paymentMethod === "cod" && res.order.paymentStatus === "unpaid") {
+        router.push("/dashboard/user/orders");
+        return;
+      }
+      setRefreshKey((k) => k + 1);
+    } catch (err) {
+      setCodError(err instanceof Error ? err.message : "Could not place Cash on Delivery order");
+    } finally {
+      setCodPlacing(false);
     }
   }
 
@@ -167,9 +192,12 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
 
   const snapshot = order.snapshot;
   const image = snapshot?.images?.[0] || order.listing?.images?.[0];
-  const isPayable = order.status === "pending" && order.paymentStatus === "unpaid";
+  const isCod = order.paymentMethod === "cod";
+  const isUnpaidPending = order.status === "pending" && order.paymentStatus === "unpaid";
+  const isPayable = isUnpaidPending && !isCod;
   const isPaid = order.paymentStatus === "paid";
   const isClosed = ["cancelled", "refunded"].includes(order.status) || ["failed", "refunded"].includes(order.paymentStatus);
+  const isCodActive = isCod && !isPaid && !isClosed;
 
   return (
     <div className="container-page py-8 sm:py-12">
@@ -196,6 +224,8 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
           <Badge variant={statusTone(order.paymentStatus)}>
             Payment: {titleCase(order.paymentStatus)}
           </Badge>
+          {isCod && <Badge variant="outline">Cash on Delivery</Badge>}
+          {order.paymentMethod === "stripe" && <Badge variant="outline">Online Payment</Badge>}
         </div>
       </div>
 
@@ -298,7 +328,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
         <Card className="p-5 sm:p-6 lg:sticky lg:top-24">
           <h2 className="text-base font-semibold text-primary">Payment</h2>
 
-          {isPaid && (
+          {isPaid && !isCod && (
             <div className="mt-4">
               <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
                 <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
@@ -318,15 +348,64 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
             </div>
           )}
 
+          {isCod && isPaid && (
+            <div className="mt-4">
+              <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
+                <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold">Cash on Delivery payment collected</p>
+                  <p className="mt-1 text-xs leading-5 text-emerald-700">
+                    This order was paid in cash when it was delivered. Your order is paid and shown
+                    in your order history.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 space-y-2">
+                <Link href="/dashboard/user/orders" className="block">
+                  <Button variant="secondary" className="w-full">View My Orders</Button>
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {isCodActive && (
+            <>
+              <div className="mt-4 flex items-start gap-3 rounded-xl border border-secondary/25 bg-secondary/5 p-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-secondary">
+                  <Banknote className="size-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-primary">Cash on Delivery selected</p>
+                  <p className="mt-1 text-xs leading-5 text-muted">
+                    {order.status === "pending" && "Your COD order is placed. "}
+                    Pay <span className="font-semibold text-foreground">{formatBDT(order.amount)}</span>{" "}
+                    in cash when your order is delivered. No online payment is needed.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 space-y-2">
+                <Link href="/dashboard/user/orders" className="block">
+                  <Button variant="secondary" className="w-full">View My Orders</Button>
+                </Link>
+                {order.status === "pending" && (
+                  <Button
+                    variant="destructive-outline"
+                    className="w-full"
+                    onClick={() => setCancelOpen(true)}
+                    disabled={codPlacing || paying}
+                  >
+                    Cancel Purchase Request
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+
           {!isPaid && isPayable && (
             <>
-              <p className="mt-2 text-sm leading-6 text-muted">
-                Complete your payment securely with Stripe. You will be redirected to Stripe&apos;s
-                hosted checkout and returned here after payment.
-              </p>
               {!order.shippingPhone && (
                 <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
-                  <p>Add a mobile number to your shipping details before continuing to payment.</p>
+                  <p>Add a mobile number to your shipping details before continuing.</p>
                   <Button
                     variant="outline"
                     size="sm"
@@ -350,33 +429,41 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                   <p>{payError}</p>
                 </div>
               )}
+              {codError && (
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-700">
+                  <XCircle className="mt-0.5 size-4 shrink-0" />
+                  <p>{codError}</p>
+                </div>
+              )}
 
-              <Button
-                variant="secondary"
-                size="lg"
-                className="mt-4 w-full"
-                onClick={startPayment}
-                disabled={paying || !order.shippingPhone}
-              >
-                {paying ? <Loader2 className="animate-spin" /> : <CreditCard />}
-                {!order.shippingPhone
-                  ? "Add mobile number to pay"
-                  : paying
-                    ? "Redirecting to Stripe..."
-                    : `Pay ${formatBDT(order.amount)} with Stripe`}
-              </Button>
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
+                <Button
+                  variant="secondary"
+                  className="w-full px-2 text-xs sm:px-3 sm:text-sm"
+                  onClick={startPayment}
+                  disabled={paying || codPlacing || !order.shippingPhone}
+                >
+                  {paying ? <Loader2 className="animate-spin" /> : <CreditCard />}
+                  Pay Now
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="w-full px-2 text-xs sm:px-3 sm:text-sm"
+                  onClick={placeCodOrder}
+                  disabled={codPlacing || paying || !order.shippingPhone}
+                >
+                  {codPlacing ? <Loader2 className="animate-spin" /> : <Banknote />}
+                  Cash on Delivery
+                </Button>
+              </div>
               <Button
                 variant="destructive-outline"
                 className="mt-2.5 w-full"
                 onClick={() => setCancelOpen(true)}
+                disabled={paying || codPlacing}
               >
                 Cancel Purchase Request
               </Button>
-              <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-muted">
-                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-secondary" />
-                Lenden never stores your card details. Stripe handles card data, and your order is
-                marked paid only after the backend verifies payment with Stripe.
-              </p>
             </>
           )}
 

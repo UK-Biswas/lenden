@@ -5,6 +5,7 @@ import {
   sellerOrders,
   orderDetails,
   updateShipping,
+  selectPaymentMethod,
   updateOrderStatus,
   adminOrders,
   adminOrderDetail,
@@ -17,6 +18,7 @@ ordersRouter.post("/", verifyToken, createOrderHandler);
 ordersRouter.get("/", verifyToken, myOrders);
 ordersRouter.get("/:id", verifyToken, orderDetails);
 ordersRouter.patch("/:id/shipping", verifyToken, updateShipping);
+ordersRouter.patch("/:id/payment-method", verifyToken, selectPaymentMethod);
 ordersRouter.patch("/:id/status", verifyToken, updateOrderStatus);
 
 export const sellerOrdersRouter = express.Router();

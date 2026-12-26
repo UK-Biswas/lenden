@@ -154,7 +154,11 @@ export default function OrderDetailView({
       `Receipt generated: ${new Date().toLocaleString("en-GB")}`,
       `Order ID: ${order._id}`,
       payment ? `Transaction ID: ${payment.transactionId}` : null,
-      payment ? `Payment method: ${titleCase(payment.method)}` : null,
+      order.paymentMethod === "cod"
+        ? "Payment method: Cash on Delivery"
+        : payment
+          ? `Payment method: ${titleCase(payment.method)}`
+          : null,
       `Payment status: ${titleCase(order.paymentStatus)}`,
       `Order status: ${titleCase(order.status)}`,
       `Order date: ${formatDate(order.createdAt, true)}`,
@@ -207,7 +211,9 @@ export default function OrderDetailView({
   }
 
   const image = order.snapshot?.images?.[0] || order.listing?.images?.[0];
-  const isPayable = order.status === "pending" && order.paymentStatus === "unpaid";
+  const isCod = order.paymentMethod === "cod";
+  const isUnpaidPending = order.status === "pending" && order.paymentStatus === "unpaid";
+  const isPayable = isUnpaidPending && !isCod;
   const canMarkDelivered = order.status === "shipped";
   const canReview = order.status === "delivered" && !review;
   const isPaid = order.paymentStatus === "paid";
@@ -240,6 +246,7 @@ export default function OrderDetailView({
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={statusTone(order.status)}>{titleCase(order.status)}</Badge>
             <Badge variant={statusTone(order.paymentStatus)}>Payment: {titleCase(order.paymentStatus)}</Badge>
+            {isCod && <Badge variant="outline">Cash on Delivery</Badge>}
             <span className="inline-flex items-center gap-1 text-xs text-muted">
               <Calendar className="size-3.5" /> {formatDate(order.createdAt, true)}
             </span>
@@ -287,6 +294,12 @@ export default function OrderDetailView({
                   Payment status: <span className="font-semibold text-foreground">{titleCase(order.paymentStatus)}</span>
                   {payment ? ` • Transaction ${payment.transactionId}` : ""}
                 </p>
+                {isCod && (
+                  <p className="mt-1 text-xs text-muted">
+                    Payment method: <span className="font-semibold text-foreground">Cash on Delivery</span>
+                    {order.paymentStatus === "unpaid" ? " (pay when your order is delivered)" : ""}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -383,14 +396,16 @@ export default function OrderDetailView({
                   <p className="mt-1.5 text-xs leading-5 text-amber-900/80">{review.comment}</p>
                 </div>
               )}
-              {!isPayable && !canMarkDelivered && !canReview && !isPaid && (
+              {!isUnpaidPending && !canMarkDelivered && !canReview && !isPaid && (
                 <p className="text-xs leading-5 text-muted">
                   No actions are available for this order right now.
                 </p>
               )}
               <p className="mt-1 text-[11px] leading-4 text-muted">
-                {order.status === "pending" && order.paymentStatus === "unpaid" &&
-                  "Complete payment to submit your order to the seller for confirmation."}
+                {isUnpaidPending &&
+                  (isCod
+                    ? "Cash on Delivery selected. Pay in cash when your order is delivered. Waiting for the seller to confirm your order."
+                    : "Complete payment to submit your order to the seller for confirmation.")}
                 {order.status === "pending" && order.paymentStatus === "paid" &&
                   "Payment verified. Waiting for the seller to confirm your order."}
                 {order.status === "pending" && order.paymentStatus === "failed" &&

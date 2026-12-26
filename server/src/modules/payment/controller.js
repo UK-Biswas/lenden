@@ -59,7 +59,7 @@ export async function fulfillOrderPayment(session) {
       status: { $nin: ["cancelled", "refunded"] },
     },
     {
-      $set: { paymentStatus: "paid", updatedAt: now },
+      $set: { paymentStatus: "paid", paymentMethod: "stripe", updatedAt: now },
       $push: {
         timeline: {
           status: "pending",
@@ -170,6 +170,9 @@ export async function createCheckoutSession(req, res) {
   if (["cancelled", "refunded"].includes(order.status) || order.paymentStatus === "refunded") {
     throw httpError(400, "Payment cannot be started for this order");
   }
+  if (order.paymentMethod === "cod") {
+    throw httpError(400, "This order is set to Cash on Delivery and cannot be paid online");
+  }
   if (order.status !== "pending") throw httpError(400, "This order is not awaiting payment");
   if (!order.shippingPhone) {
     throw httpError(400, "Add a mobile number to your shipping details before payment");
@@ -253,7 +256,7 @@ export async function createCheckoutSession(req, res) {
   });
   await orderCollection().updateOne(
     { _id: new ObjectId(orderId) },
-    { $set: { stripeSessionId: session.id, updatedAt: now } }
+    { $set: { stripeSessionId: session.id, paymentMethod: "stripe", updatedAt: now } }
   );
 
   res.json({ url: session.url, sessionId: session.id });

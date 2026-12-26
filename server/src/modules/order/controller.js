@@ -9,10 +9,13 @@ import {
   hasPaidOrderForListing,
   updateShippingDetails,
   transitionOrder,
+  markOrderCashOnDelivery,
   adminListOrders,
 } from "./model.js";
 import { listingCollection } from "../listing/model.js";
+import { getPendingPayment, getPaymentByOrder, expirePendingPayment } from "../payment/model.js";
 import { getDB } from "../../config/db.js";
+import { getStripe } from "../../utils/stripe.js";
 import { notify } from "../notification/service.js";
 import { httpError, isValidId, cleanString } from "../../utils/helpers.js";
 
@@ -31,11 +34,119 @@ function validatePhone(value) {
   return phone;
 }
 
+async function applyCashOnDelivery(orderId, buyerId) {
+  const existing = await getOrderRaw(orderId);
+  if (!existing) throw httpError(404, "Order not found");
+  if (String(existing.buyerId) !== String(buyerId)) {
+    throw httpError(403, "You can only change the payment method for your own order");
+  }
+  if (existing.paymentMethod === "cod") {
+    return { order: await getOrderDetailed(orderId), existing: true };
+  }
+  if (existing.paymentStatus === "paid") throw httpError(409, "This order has already been paid");
+  if (
+    ["cancelled", "refunded"].includes(existing.status) ||
+    ["failed", "refunded"].includes(existing.paymentStatus)
+  ) {
+    throw httpError(400, "Cash on Delivery cannot be selected for a closed order");
+  }
+  if (existing.status !== "pending" || existing.paymentStatus !== "unpaid") {
+    throw httpError(400, "Cash on Delivery can only be selected for pending unpaid orders");
+  }
+  const payment = await getPaymentByOrder(orderId);
+  if (payment?.status === "paid") throw httpError(409, "This order has already been paid");
+
+  const paidOrder = await hasPaidOrderForListing(existing.listingId.toString());
+  if (paidOrder && String(paidOrder._id) !== String(orderId)) {
+    throw httpError(409, "This item has already been sold");
+  }
+  const listing = await listingCollection().findOne({ _id: existing.listingId });
+  if (!listing || !["approved", "active"].includes(listing.status)) {
+    throw httpError(409, "This listing is no longer available");
+  }
+
+  const pendingPayment = await getPendingPayment(orderId);
+  if (pendingPayment?.gatewayResponse?.sessionId) {
+    try {
+      const stripe = getStripe();
+      const session = await stripe.checkout.sessions.retrieve(
+        pendingPayment.gatewayResponse.sessionId
+      );
+      if (session.payment_status === "paid") {
+        const { fulfillOrderPayment } = await import("../payment/controller.js");
+        await fulfillOrderPayment(session);
+        return { order: await getOrderDetailed(orderId), existing: false, paymentCompleted: true };
+      }
+      if (session.status === "open") {
+        await stripe.checkout.sessions.expire(session.id).catch(() => null);
+      }
+    } catch {
+      // If Stripe cannot be reached, the local pending session is expired below.
+    }
+  }
+
+  const updated = await markOrderCashOnDelivery(orderId, buyerId);
+  if (!updated) {
+    const fresh = await getOrderRaw(orderId);
+    if (fresh?.paymentMethod === "cod") {
+      return { order: await getOrderDetailed(orderId), existing: true };
+    }
+    throw httpError(409, "Order was updated by another request. Please refresh and try again.");
+  }
+  await expirePendingPayment(orderId, "Cash on Delivery selected");
+  await orderCollection().updateOne(
+    { _id: new ObjectId(orderId), paymentMethod: "cod" },
+    { $unset: { stripeSessionId: "" } }
+  );
+  const title = existing.snapshot?.title || "your item";
+  await notify(existing.sellerId, {
+    type: "order_placed",
+    title: "New Cash on Delivery order",
+    message: `The buyer placed a Cash on Delivery order for "${title}". Confirm the order and collect payment on delivery.`,
+    link: "/dashboard/seller/sales",
+    meta: { orderId: String(orderId), paymentMethod: "cod" },
+  });
+  return { order: await getOrderDetailed(orderId), existing: false };
+}
+
+export async function selectPaymentMethod(req, res) {
+  const { id } = req.params;
+  if (!isValidId(id)) throw httpError(400, "Invalid order ID");
+  if (req.body?.paymentMethod !== "cod") {
+    throw httpError(400, "Only Cash on Delivery can be selected here. Use online checkout for card payments.");
+  }
+  const result = await applyCashOnDelivery(id, req.userId);
+  if (result.paymentCompleted) {
+    return res.json({
+      message: "Payment was already completed for this order",
+      existing: true,
+      order: result.order,
+    });
+  }
+  res.json({
+    message: result.existing
+      ? "Cash on Delivery is already selected for this order"
+      : "Cash on Delivery order placed",
+    existing: result.existing,
+    order: result.order,
+  });
+}
+
 export async function createOrderHandler(req, res) {
   const listingId = req.body?.listingId;
   if (!isValidId(listingId)) throw httpError(400, "Invalid listing ID");
   const shippingAddress = validateAddress(req.body?.shippingAddress);
   const shippingPhone = validatePhone(req.body?.shippingPhone ?? req.body?.phone);
+  const requestedMethod = req.body?.paymentMethod;
+  if (
+    requestedMethod !== undefined &&
+    requestedMethod !== null &&
+    requestedMethod !== "" &&
+    !["cod", "online", "stripe"].includes(requestedMethod)
+  ) {
+    throw httpError(400, "Unsupported payment method");
+  }
+  const isCod = requestedMethod === "cod";
 
   const listing = await listingCollection().findOne({
     _id: new ObjectId(listingId),
@@ -59,6 +170,10 @@ export async function createOrderHandler(req, res) {
   const existingPending = await getExistingPendingOrder(req.userId, listingId);
   if (existingPending) {
     await updateShippingDetails(existingPending._id.toString(), { shippingAddress, shippingPhone });
+    if (isCod) {
+      const result = await applyCashOnDelivery(existingPending._id.toString(), req.userId);
+      return res.json({ order: result.order, existing: true });
+    }
     return res.json({ order: await getOrderDetailed(existingPending._id.toString()), existing: true });
   }
 
@@ -71,6 +186,7 @@ export async function createOrderHandler(req, res) {
     amount: listing.price,
     status: "pending",
     paymentStatus: "unpaid",
+    ...(isCod ? { paymentMethod: "cod" } : {}),
     shippingAddress,
     shippingPhone,
     snapshot: {
@@ -80,17 +196,27 @@ export async function createOrderHandler(req, res) {
       condition: listing.condition,
       location: listing.location,
     },
-    timeline: [{ status: "pending", note: "Order placed. Complete payment to confirm.", at: now }],
+    timeline: [
+      {
+        status: "pending",
+        note: isCod
+          ? "Order placed with Cash on Delivery. Pay when your order is delivered."
+          : "Order placed. Complete payment to confirm.",
+        at: now,
+      },
+    ],
     createdAt: now,
     updatedAt: now,
   };
   await createOrder(doc);
   await notify(listing.sellerId, {
     type: "order_placed",
-    title: "New order placed",
-    message: `A buyer placed an order request for "${listing.title}". You will be notified once payment is confirmed.`,
+    title: isCod ? "New Cash on Delivery order" : "New order placed",
+    message: isCod
+      ? `The buyer placed a Cash on Delivery order for "${listing.title}". Confirm the order and collect payment on delivery.`
+      : `A buyer placed an order request for "${listing.title}". You will be notified once payment is confirmed.`,
     link: "/dashboard/seller/sales",
-    meta: { orderId: doc._id.toString(), listingId: listingId },
+    meta: { orderId: doc._id.toString(), listingId: listingId, ...(isCod ? { paymentMethod: "cod" } : {}) },
   });
   res.status(201).json({ order: await getOrderDetailed(doc._id.toString()) });
 }
@@ -148,23 +274,30 @@ export async function updateOrderStatus(req, res) {
   const isSeller = String(order.sellerId) === req.userId;
   const isAdmin = req.user.role === "admin";
   if (!isBuyer && !isSeller && !isAdmin) throw httpError(403, "Not allowed to update this order");
+  const isCod = order.paymentMethod === "cod";
+  const paymentSettled = order.paymentStatus === "paid" || isCod;
 
   let allowedFrom = [];
   let note = "";
+  let extraFields = {};
   if (target === "confirmed") {
     if (!isSeller && !isAdmin) throw httpError(403, "Only the seller can confirm an order");
-    if (order.paymentStatus !== "paid") throw httpError(400, "Order must be paid before it can be confirmed");
+    if (!paymentSettled) throw httpError(400, "Order must be paid or Cash on Delivery before it can be confirmed");
     allowedFrom = ["pending"];
     note = "Seller confirmed the order";
   } else if (target === "shipped") {
     if (!isSeller && !isAdmin) throw httpError(403, "Only the seller can mark an order as shipped");
-    if (order.paymentStatus !== "paid") throw httpError(400, "Order must be paid before shipping");
+    if (!paymentSettled) throw httpError(400, "Order must be paid or Cash on Delivery before shipping");
     allowedFrom = ["confirmed"];
     note = "Seller has shipped the item";
   } else if (target === "delivered") {
     if (!isBuyer && !isSeller && !isAdmin) throw httpError(403, "Not allowed");
     allowedFrom = ["shipped"];
     note = isBuyer ? "Buyer confirmed delivery" : "Seller marked the order delivered";
+    if (isCod && order.paymentStatus !== "paid") {
+      extraFields = { paymentStatus: "paid" };
+      note = `${note}. Cash on Delivery payment collected`;
+    }
   } else if (target === "cancelled") {
     if (!isBuyer && !isAdmin) throw httpError(403, "Only the buyer or admin can cancel an unpaid order");
     if (order.paymentStatus === "paid") throw httpError(400, "Paid orders must be refunded by an admin");
@@ -172,7 +305,7 @@ export async function updateOrderStatus(req, res) {
     note = "Order cancelled";
   }
 
-  const updated = await transitionOrder(id, allowedFrom, target, note);
+  const updated = await transitionOrder(id, allowedFrom, target, note, extraFields);
   if (!updated) throw httpError(400, `Cannot change order from ${order.status} to ${target}`);
   const title = order.snapshot?.title || "your order";
   if (target === "confirmed") {
