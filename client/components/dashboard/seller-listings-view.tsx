@@ -8,16 +8,19 @@ import {
   Loader2,
   Pencil,
   Plus,
+  Power,
+  PowerOff,
   RefreshCw,
   Search,
   ShieldAlert,
+  Sparkles,
   Store,
   Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch, uploadImage } from "@/lib/api";
-import type { Category, Listing, User } from "@/lib/types";
+import type { Category, Listing, SubscriptionStatus, User } from "@/lib/types";
 import { CONDITION_LABELS, formatBDT, formatDate, statusTone, titleCase } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,17 +35,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 type Mode = "all" | "manage";
 
-const STATUS_FILTERS = ["all", "approved", "pending", "rejected", "sold", "removed"];
+const STATUS_FILTERS = ["all", "approved", "pending", "deactivated", "rejected", "sold", "removed"];
 
 export default function SellerListingsView({ mode }: { mode: Mode }) {
   const [listings, setListings] = useState<Listing[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [subscription, setSubscription] = useState<SubscriptionStatus | null>(null);
   const [pendingApproval, setPendingApproval] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [toggleId, setToggleId] = useState<string | null>(null);
 
   const [editing, setEditing] = useState<Listing | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -68,15 +73,18 @@ export default function SellerListingsView({ mode }: { mode: Mode }) {
       if (me.user.role !== "seller" || me.user.sellerStatus !== "approved") {
         setPendingApproval(true);
         setListings([]);
+        setSubscription(null);
         return;
       }
       setPendingApproval(false);
-      const [listingRes, categoryRes] = await Promise.all([
+      const [listingRes, categoryRes, subscriptionRes] = await Promise.all([
         apiFetch<{ items: Listing[] }>("/api/seller/listings", { auth: true }),
         apiFetch<{ categories: Category[] }>("/api/categories"),
+        apiFetch<SubscriptionStatus>("/api/seller/subscription", { auth: true }),
       ]);
       setListings(listingRes.items || []);
       setCategories(categoryRes.categories || []);
+      setSubscription(subscriptionRes);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load your listings");
     } finally {
@@ -91,7 +99,13 @@ export default function SellerListingsView({ mode }: { mode: Mode }) {
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
     return listings.filter((item) => {
-      if (statusFilter !== "all" && item.status !== statusFilter) return false;
+      if (statusFilter === "deactivated") {
+        if (!(item.status === "approved" || item.status === "active") || item.isActive !== false) {
+          return false;
+        }
+      } else if (statusFilter !== "all" && item.status !== statusFilter) {
+        return false;
+      }
       if (!term) return true;
       return (
         item.title.toLowerCase().includes(term) ||
@@ -100,6 +114,32 @@ export default function SellerListingsView({ mode }: { mode: Mode }) {
       );
     });
   }, [listings, statusFilter, search]);
+
+  async function toggleListingActive(listing: Listing) {
+    const nextActive = listing.isActive === false;
+    setToggleId(listing._id);
+    try {
+      const res = await apiFetch<{ message: string }>(
+        `/api/seller/listings/${listing._id}/${nextActive ? "activate" : "deactivate"}`,
+        { method: "PATCH", auth: true }
+      );
+      toast.success(
+        res.message ||
+          (nextActive ? "Listing activated and visible to buyers" : "Listing deactivated and saved")
+      );
+      setRefreshKey((k) => k + 1);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : nextActive
+            ? "Could not activate listing"
+            : "Could not deactivate listing"
+      );
+    } finally {
+      setToggleId(null);
+    }
+  }
 
   function openEdit(listing: Listing) {
     setEditing(listing);
@@ -293,6 +333,13 @@ export default function SellerListingsView({ mode }: { mode: Mode }) {
     );
   }
 
+  const freeLimit = subscription?.freeListingLimit ?? 5;
+  const activeCount = subscription?.activeListings ?? 0;
+  const inactiveCount = subscription?.inactiveListings ?? 0;
+  const pendingCount = Math.max(0, (subscription?.publishedListings ?? activeCount) - activeCount);
+  const premiumActive = Boolean(subscription?.premiumActive);
+  const atActiveLimit = Boolean(subscription) && !premiumActive && activeCount >= freeLimit;
+
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -313,6 +360,56 @@ export default function SellerListingsView({ mode }: { mode: Mode }) {
         </div>
       </div>
 
+      {subscription && (
+        <div
+          className={`mt-5 flex flex-col gap-3 rounded-2xl border p-4 text-sm sm:flex-row sm:items-center sm:justify-between ${
+            premiumActive
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              : atActiveLimit
+                ? "border-amber-200 bg-amber-50 text-amber-900"
+                : "border-border bg-white text-foreground"
+          }`}
+        >
+          <p className="flex items-start gap-2.5">
+            <span
+              className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl ${
+                premiumActive
+                  ? "bg-emerald-100 text-emerald-700"
+                  : atActiveLimit
+                    ? "bg-amber-100 text-amber-700"
+                    : "bg-secondary/10 text-secondary"
+              }`}
+            >
+              {premiumActive ? <Sparkles className="size-4" /> : <Store className="size-4" />}
+            </span>
+            <span className="leading-6">
+              {premiumActive ? (
+                <>
+                  <strong className="font-semibold">Premium plan active.</strong> You can keep{" "}
+                  <strong>{activeCount}</strong> active listing{activeCount === 1 ? "" : "s"} live —
+                  unlimited on Premium.
+                </>
+              ) : (
+                <>
+                  <strong className="font-semibold">Free plan:</strong>{" "}
+                  <strong>{activeCount}</strong> of {freeLimit} active listing slots used
+                  {pendingCount > 0 ? ` · ${pendingCount} pending approval` : ""}
+                  {inactiveCount > 0 ? ` · ${inactiveCount} deactivated` : ""}.
+                  {atActiveLimit
+                    ? " Deactivate a listing or upgrade to Premium to activate another listing."
+                    : " Deactivated listings stay saved and can be activated again."}
+                </>
+              )}
+            </span>
+          </p>
+          <Link href="/dashboard/seller/subscription" className="shrink-0">
+            <Button variant={atActiveLimit ? "secondary" : "outline"} size="sm">
+              <Sparkles /> {premiumActive ? "Manage Subscription" : "Upgrade to Premium"}
+            </Button>
+          </Link>
+        </div>
+      )}
+
       <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-border bg-white p-4 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
@@ -332,7 +429,11 @@ export default function SellerListingsView({ mode }: { mode: Mode }) {
           >
             {STATUS_FILTERS.map((status) => (
               <option key={status} value={status}>
-                {status === "all" ? "All statuses" : titleCase(status)}
+                {status === "all"
+                  ? "All statuses"
+                  : status === "deactivated"
+                    ? "Deactivated"
+                    : titleCase(status)}
               </option>
             ))}
           </Select>
@@ -371,61 +472,100 @@ export default function SellerListingsView({ mode }: { mode: Mode }) {
           />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {visible.map((listing) => (
-              <Card key={listing._id} className="overflow-hidden">
-                <div className="relative aspect-[16/10] bg-surface-2">
-                  {listing.images?.[0] ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={listing.images[0]} alt={listing.title} className="size-full object-cover" />
-                  ) : (
-                    <div className="grid size-full place-items-center text-xs text-muted">No image</div>
-                  )}
-                  <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
-                    <Badge variant={statusTone(listing.status)}>{titleCase(listing.status)}</Badge>
-                    {listing.isFeatured && <Badge>Featured</Badge>}
+            {visible.map((listing) => {
+              const liveStatus = listing.status === "approved" || listing.status === "active";
+              const deactivated = liveStatus && listing.isActive === false;
+              const toggleBusy = toggleId === listing._id;
+              return (
+                <Card key={listing._id} className="overflow-hidden">
+                  <div className="relative aspect-[16/10] bg-surface-2">
+                    {listing.images?.[0] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={listing.images[0]}
+                        alt={listing.title}
+                        className={`size-full object-cover ${deactivated ? "opacity-60" : ""}`}
+                      />
+                    ) : (
+                      <div className="grid size-full place-items-center text-xs text-muted">No image</div>
+                    )}
+                    <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
+                      {deactivated ? (
+                        <Badge variant="warning">
+                          <PowerOff className="size-3" /> Deactivated
+                        </Badge>
+                      ) : (
+                        <Badge variant={statusTone(listing.status)}>{titleCase(listing.status)}</Badge>
+                      )}
+                      {listing.isFeatured && <Badge>Featured</Badge>}
+                    </div>
                   </div>
-                </div>
-                <div className="p-4">
-                  <p className="text-sm font-semibold leading-snug text-primary line-clamp-2">
-                    {listing.title}
-                  </p>
-                  <p className="mt-1.5 text-lg font-bold text-primary">{formatBDT(listing.price)}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
-                    <span>{CONDITION_LABELS[listing.condition] || listing.condition}</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Eye className="size-3" /> {listing.views} views
-                    </span>
-                    <span>{formatDate(listing.createdAt)}</span>
-                  </div>
-                  {listing.status === "rejected" && (
-                    <p className="mt-2.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-[11px] leading-4 text-red-700">
-                      Rejected by admin. Edit the details and resubmit for review.
+                  <div className="p-4">
+                    <p className="text-sm font-semibold leading-snug text-primary line-clamp-2">
+                      {listing.title}
                     </p>
-                  )}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {(listing.status === "approved" || listing.status === "sold") && (
-                      <Link href={`/listings/${listing._id}`}>
-                        <Button variant="outline" size="sm">
-                          <Eye /> View
+                    <p className="mt-1.5 text-lg font-bold text-primary">{formatBDT(listing.price)}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+                      <span>{CONDITION_LABELS[listing.condition] || listing.condition}</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Eye className="size-3" /> {listing.views} views
+                      </span>
+                      <span>{formatDate(listing.createdAt)}</span>
+                    </div>
+                    {deactivated && (
+                      <p className="mt-2.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] leading-4 text-amber-800">
+                        Hidden from buyers and saved. Activate it again whenever you have a free slot or
+                        Premium.
+                      </p>
+                    )}
+                    {listing.status === "rejected" && (
+                      <p className="mt-2.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-[11px] leading-4 text-red-700">
+                        Rejected by admin. Edit the details and resubmit for review.
+                      </p>
+                    )}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {((listing.status === "approved" && !deactivated) ||
+                        listing.status === "sold") && (
+                        <Link href={`/listings/${listing._id}`}>
+                          <Button variant="outline" size="sm">
+                            <Eye /> View
+                          </Button>
+                        </Link>
+                      )}
+                      {liveStatus && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toggleListingActive(listing)}
+                          disabled={toggleBusy}
+                        >
+                          {toggleBusy ? (
+                            <Loader2 className="animate-spin" />
+                          ) : deactivated ? (
+                            <Power />
+                          ) : (
+                            <PowerOff />
+                          )}
+                          {deactivated ? "Activate" : "Deactivate"}
                         </Button>
-                      </Link>
-                    )}
-                    <Button variant="outline" size="sm" onClick={() => openEdit(listing)}>
-                      <Pencil /> Edit
-                    </Button>
-                    {mode === "manage" && (
-                      <Button
-                        variant="destructive-outline"
-                        size="sm"
-                        onClick={() => setDeleteTarget(listing)}
-                      >
-                        <Trash2 /> Delete
+                      )}
+                      <Button variant="outline" size="sm" onClick={() => openEdit(listing)}>
+                        <Pencil /> Edit
                       </Button>
-                    )}
+                      {mode === "manage" && (
+                        <Button
+                          variant="destructive-outline"
+                          size="sm"
+                          onClick={() => setDeleteTarget(listing)}
+                        >
+                          <Trash2 /> Delete
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </Card>
-            ))}
+                </Card>
+              );
+            })}
           </div>
         )}
       </div>

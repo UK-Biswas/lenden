@@ -69,6 +69,11 @@ function navGroupsFor(role: DashboardUser["role"]): NavGroup[] {
           { href: "/dashboard/admin/sellers", label: "Manage Sellers", icon: <FileCheck2 className="size-4" /> },
           { href: "/dashboard/admin/categories", label: "Categories", icon: <FolderTree className="size-4" /> },
           { href: "/dashboard/admin/reviews", label: "Reviews", icon: <Star className="size-4" /> },
+          {
+            href: "/dashboard/admin/subscriptions",
+            label: "Subscription Management",
+            icon: <Sparkles className="size-4" />,
+          },
         ],
       },
       {

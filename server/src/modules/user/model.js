@@ -25,6 +25,7 @@ export async function toggleWishlist(userId, listingId) {
   const listing = await getDB().collection("listings").findOne({
     _id: listingOid,
     status: { $in: ["approved", "active"] },
+    isActive: { $ne: false },
   });
   if (!listing) return null;
   const user = await userCollection().findOne({ _id: new ObjectId(userId) });
@@ -46,7 +47,13 @@ export async function getWishlistListings(userId) {
   return getDB()
     .collection("listings")
     .aggregate([
-      { $match: { _id: { $in: ids }, status: { $in: ["approved", "active"] } } },
+      {
+        $match: {
+          _id: { $in: ids },
+          status: { $in: ["approved", "active"] },
+          isActive: { $ne: false },
+        },
+      },
       {
         $lookup: { from: "categories", localField: "categoryId", foreignField: "_id", as: "category" },
       },

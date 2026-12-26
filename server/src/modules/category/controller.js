@@ -8,14 +8,17 @@ import {
   countListingsInCategory,
   categoryCollection,
 } from "./model.js";
+import { reconcileExpiredPremiumSellers } from "../subscription/model.js";
 import { httpError, isValidId, cleanString } from "../../utils/helpers.js";
 
 export async function getCategories(req, res) {
+  await reconcileExpiredPremiumSellers();
   const categories = await listCategories(true);
   res.json({ categories });
 }
 
 export async function getAllCategoriesAdmin(req, res) {
+  await reconcileExpiredPremiumSellers();
   const categories = await listCategories(false);
   res.json({ categories });
 }

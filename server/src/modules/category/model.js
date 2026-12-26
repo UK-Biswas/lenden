@@ -23,6 +23,7 @@ export function listCategories(onlyActive = true) {
               $match: {
                 $expr: { $eq: ["$categoryId", "$$cid"] },
                 status: { $in: ["approved", "active"] },
+                isActive: { $ne: false },
               },
             },
             { $count: "count" },

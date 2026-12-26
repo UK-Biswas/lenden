@@ -5,21 +5,27 @@ import { notify } from "../notification/service.js";
 import {
   PREMIUM_DURATION_DAYS,
   claimSubscriptionPayment,
-  getPremiumPriceBdt,
+  getAdminSubscriptionsData,
+  getPremiumPlan,
   getSellerSubscriptionStatus,
   getSubscriptionPaymentBySession,
   isPremiumActive,
   markSubscriptionPaymentProcessed,
   releaseSubscriptionPaymentClaim,
+  savePremiumPlan,
+  setSellerSubscriptionByAdmin,
   userCollectionRef,
 } from "./model.js";
 
-function buildPremiumSessionMetadata(userId, days) {
+function buildPremiumSessionMetadata(userId, plan) {
   return {
     purpose: "seller_premium",
     userId: String(userId),
     plan: "premium",
-    days: String(days),
+    planId: plan.id,
+    planName: plan.name,
+    days: String(plan.durationDays),
+    priceBdt: String(plan.priceBdt),
   };
 }
 
@@ -29,8 +35,15 @@ export async function getSubscriptionStatus(req, res) {
 
 export async function createSubscriptionCheckoutSession(req, res) {
   const stripe = getStripe();
-  const priceBdt = getPremiumPriceBdt();
-  const days = PREMIUM_DURATION_DAYS;
+  const plan = await getPremiumPlan();
+  if (!plan.isActive) {
+    throw httpError(
+      400,
+      "Premium upgrades are temporarily unavailable. Please contact support@lenden.com."
+    );
+  }
+  const priceBdt = plan.priceBdt;
+  const days = plan.durationDays;
   const clientURL = getClientBaseUrl();
   const currency = getStripeCurrency();
 
@@ -42,20 +55,26 @@ export async function createSubscriptionCheckoutSession(req, res) {
         price_data: {
           currency,
           product_data: {
-            name: "Lenden Seller Premium",
-            description: `Unlimited listings for ${days} days`,
+            name: plan.name,
+            description: plan.description || `Unlimited active listings for ${days} days`,
           },
           unit_amount: Math.round(priceBdt * 100),
         },
         quantity: 1,
       },
     ],
-    metadata: buildPremiumSessionMetadata(req.userId, days),
+    metadata: buildPremiumSessionMetadata(req.userId, plan),
     success_url: `${clientURL}/dashboard/seller/subscription?premium_session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${clientURL}/dashboard/seller/subscription?premium_cancelled=1`,
   });
 
-  res.json({ url: session.url, sessionId: session.id, amount: priceBdt, durationDays: days });
+  res.json({
+    url: session.url,
+    sessionId: session.id,
+    amount: priceBdt,
+    durationDays: days,
+    planName: plan.name,
+  });
 }
 
 /**
@@ -99,11 +118,20 @@ export async function activatePremiumFromSession(session) {
     const user = await userCollectionRef().findOne({ _id: new ObjectId(userId) });
     if (!user) throw httpError(404, "Seller account not found");
 
+    const plan = await getPremiumPlan().catch(() => null);
     const requestedDays = parseInt(metadata.days, 10);
     const days =
       Number.isFinite(requestedDays) && requestedDays >= 1 && requestedDays <= 366
         ? requestedDays
-        : PREMIUM_DURATION_DAYS;
+        : plan?.durationDays || PREMIUM_DURATION_DAYS;
+    const planName = String(metadata.planName || plan?.name || "Lenden Seller Premium").slice(0, 80);
+    const requestedPrice = Number(metadata.priceBdt);
+    const priceBdt =
+      Number.isFinite(requestedPrice) && requestedPrice > 0
+        ? Math.round(requestedPrice * 100) / 100
+        : session.amount_total
+          ? Math.round(Number(session.amount_total)) / 100
+          : plan?.priceBdt || 0;
     const now = new Date();
     const currentUntil = user.premiumUntil ? new Date(user.premiumUntil) : null;
     const baseTime = currentUntil && currentUntil.getTime() > now.getTime() ? currentUntil.getTime() : now.getTime();
@@ -114,6 +142,7 @@ export async function activatePremiumFromSession(session) {
       {
         $set: {
           premiumPlan: "premium",
+          premiumPlanName: planName,
           premiumUntil,
           premiumStartedAt: user.premiumStartedAt || now,
           premiumUpdatedAt: now,
@@ -125,14 +154,17 @@ export async function activatePremiumFromSession(session) {
       transactionId: session.payment_intent?.toString() || sessionId,
       premiumUntil,
       processedAt: now,
+      planName,
+      durationDays: days,
+      priceBdt,
     });
 
     await notify(user._id, {
       type: "subscription_activated",
       title: "Premium subscription activated",
-      message: `Your Lenden Seller Premium plan is active until ${premiumUntil.toISOString().slice(0, 10)}. You can now publish unlimited listings.`,
+      message: `Your ${planName} plan is active until ${premiumUntil.toISOString().slice(0, 10)}. You can now publish and activate unlimited listings.`,
       link: "/dashboard/seller/subscription",
-      meta: { premiumUntil: premiumUntil.toISOString() },
+      meta: { premiumUntil: premiumUntil.toISOString(), planName, days },
     }).catch(() => undefined);
 
     return { processed: true, paid: true, userId, premiumUntil };
@@ -140,6 +172,20 @@ export async function activatePremiumFromSession(session) {
     await releaseSubscriptionPaymentClaim(sessionId).catch(() => undefined);
     throw error;
   }
+}
+
+export async function adminGetSubscriptions(req, res) {
+  res.json(await getAdminSubscriptionsData(req.query || {}));
+}
+
+export async function adminUpdatePremiumPlan(req, res) {
+  const plan = await savePremiumPlan(req.body || {}, req.userId);
+  res.json({ message: "Premium plan settings saved", plan });
+}
+
+export async function adminSetSellerSubscription(req, res) {
+  const result = await setSellerSubscriptionByAdmin(req.params.id, req.body || {}, req.userId);
+  res.json(result);
 }
 
 export async function verifySubscriptionSession(req, res) {

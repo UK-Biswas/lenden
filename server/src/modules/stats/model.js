@@ -27,15 +27,44 @@ export async function getAdminStats() {
       {
         $facet: {
           total: [{ $count: "count" }],
+          activeVisible: [
+            {
+              $match: {
+                status: { $in: ["approved", "active"] },
+                isActive: { $ne: false },
+              },
+            },
+            { $count: "count" },
+          ],
           byStatus: [{ $group: { _id: "$status", count: { $sum: 1 } } }],
-          featured: [{ $match: { isFeatured: true } }, { $count: "count" }],
+          featured: [
+            {
+              $match: {
+                isFeatured: true,
+                status: { $in: ["approved", "active"] },
+                isActive: { $ne: false },
+              },
+            },
+            { $count: "count" },
+          ],
           popularCategories: [
             {
               $group: {
                 _id: "$categoryId",
                 listingCount: { $sum: 1 },
                 approvedCount: {
-                  $sum: { $cond: [{ $in: ["$status", ["approved", "active"]] }, 1, 0] },
+                  $sum: {
+                    $cond: [
+                      {
+                        $and: [
+                          { $in: ["$status", ["approved", "active"]] },
+                          { $ne: ["$isActive", false] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
                 },
               },
             },
@@ -160,7 +189,7 @@ export async function getAdminStats() {
       approvedSellers: sellerStatusCounts.approved || 0,
       bannedUsers: usersFacet?.banned?.[0]?.count || 0,
       totalListings: listingsFacet?.total?.[0]?.count || 0,
-      activeListings: (listingStatus.approved || 0) + (listingStatus.active || 0),
+      activeListings: listingsFacet?.activeVisible?.[0]?.count || 0,
       pendingListings: listingStatus.pending || 0,
       soldListings: listingStatus.sold || 0,
       totalOrders: ordersFacet?.total?.[0]?.count || 0,
@@ -191,6 +220,15 @@ export async function getSellerStats(sellerId) {
       {
         $facet: {
           total: [{ $count: "count" }],
+          activeVisible: [
+            {
+              $match: {
+                status: { $in: ["approved", "active"] },
+                isActive: { $ne: false },
+              },
+            },
+            { $count: "count" },
+          ],
           byStatus: [{ $group: { _id: "$status", count: { $sum: 1 }, views: { $sum: "$views" } } }],
           totalViews: [{ $group: { _id: null, views: { $sum: "$views" } } }],
         },
@@ -297,7 +335,7 @@ export async function getSellerStats(sellerId) {
   const orderStatus = Object.fromEntries((orderFacet?.byStatus || []).map((x) => [x._id, x.count]));
   return {
     totalListings: listingFacet?.total?.[0]?.count || 0,
-    activeListings: (listingStatus.approved || 0) + (listingStatus.active || 0),
+    activeListings: listingFacet?.activeVisible?.[0]?.count || 0,
     pendingListings: listingStatus.pending || 0,
     soldListings: listingStatus.sold || 0,
     totalViews: listingFacet?.totalViews?.[0]?.views || 0,
@@ -320,7 +358,12 @@ export async function getPublicStats() {
     db
       .collection("listings")
       .aggregate([
-        { $match: { status: { $in: ["approved", "active"] } } },
+        {
+          $match: {
+            status: { $in: ["approved", "active"] },
+            isActive: { $ne: false },
+          },
+        },
         ...sellerVisibilityStages(),
         { $count: "count" },
       ])

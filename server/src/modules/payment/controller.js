@@ -189,7 +189,11 @@ export async function createCheckoutSession(req, res) {
     throw httpError(409, "This item has already been sold");
   }
   const listing = await listingCollection().findOne({ _id: order.listingId });
-  if (!listing || !["approved", "active"].includes(listing.status)) {
+  if (
+    !listing ||
+    !["approved", "active"].includes(listing.status) ||
+    listing.isActive === false
+  ) {
     throw httpError(409, "This listing is no longer available");
   }
 

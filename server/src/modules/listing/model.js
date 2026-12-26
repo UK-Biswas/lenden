@@ -76,7 +76,10 @@ export function sellerVisibilityStages() {
 }
 
 export async function publicListingMatch(query = {}) {
-  const match = { status: { $in: ["approved", "active"] } };
+  const match = {
+    status: { $in: ["approved", "active"] },
+    isActive: { $ne: false },
+  };
   const q = String(query.q || "").trim();
   if (q) {
     const regex = new RegExp(escapeRegex(q), "i");
@@ -154,7 +157,13 @@ export async function listPublicListings(query = {}) {
 export async function getFeaturedListings(limit = 6) {
   return listingCollection()
     .aggregate([
-      { $match: { isFeatured: true, status: { $in: ["approved", "active"] } } },
+      {
+        $match: {
+          isFeatured: true,
+          status: { $in: ["approved", "active"] },
+          isActive: { $ne: false },
+        },
+      },
       ...sellerVisibilityStages(),
       { $sort: { createdAt: -1 } },
       { $limit: limit },
@@ -165,7 +174,10 @@ export async function getFeaturedListings(limit = 6) {
 
 export async function getListingDetails(id, publicOnly = true) {
   const match = { _id: new ObjectId(id) };
-  if (publicOnly) match.status = { $in: ["approved", "active"] };
+  if (publicOnly) {
+    match.status = { $in: ["approved", "active"] };
+    match.isActive = { $ne: false };
+  }
   const [listing] = await listingCollection()
     .aggregate([
       { $match: match },
@@ -278,7 +290,15 @@ export async function removeListing(id) {
   if (orders > 0) {
     await listingCollection().updateOne(
       { _id: listingId },
-      { $set: { status: "removed", isFeatured: false, removedAt: new Date(), updatedAt: new Date() } }
+      {
+        $set: {
+          status: "removed",
+          isActive: false,
+          isFeatured: false,
+          removedAt: new Date(),
+          updatedAt: new Date(),
+        },
+      }
     );
   } else {
     await listingCollection().deleteOne({ _id: listingId });

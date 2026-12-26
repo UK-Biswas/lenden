@@ -1,4 +1,5 @@
 ﻿import { getDB } from "../../config/db.js";
+import { reconcileExpiredPremiumSellers } from "../subscription/model.js";
 
 export const WEBSITE_CONTEXT = `
 Website name: Lenden.com
@@ -18,8 +19,8 @@ Pages:
 
 Account roles:
 - Buyer (role "user"): browse listings, save wishlist items, place purchase requests, pay for orders, track orders, mark delivered, leave reviews for delivered orders, view payment history.
-- Seller (role "seller"): after applying and admin approval, sellers can publish up to 5 listings for free (6 images each), edit/resubmit them, confirm paid orders, mark orders shipped/delivered, view sales and payment history, and upgrade to Premium (BDT 500 per 30 days) for unlimited listings. Seller accounts can be suspended by an admin.
-- Admin (role "admin"): internal role only; never self-assigned. Admins manage users (ban/unban, promote), review seller applications, suspend/ban sellers, moderate listings (approve/reject/feature/remove), manage categories, orders and refunds, transactions, reviews and platform analytics.
+- Seller (role "seller"): after applying and admin approval, sellers can create listings (6 images each) subject to the 5 active listing limit on the free plan, edit/resubmit them, deactivate or reactivate approved listings, confirm paid orders, mark orders shipped/delivered, view sales and payment history, and upgrade to Premium (BDT 500 per 30 days by default) for unlimited active listings. Seller accounts can be suspended by an admin.
+- Admin (role "admin"): internal role only; never self-assigned. Admins manage users (ban/unban, promote), review seller applications, suspend/ban sellers, moderate listings (approve/reject/feature/remove), manage categories, orders and refunds, transactions, reviews, Subscription Management (Premium plan price, duration, status and seller subscriptions) and platform analytics.
 
 Seller application process:
 1. Register as Seller or sign in as a buyer and open Become a Seller.
@@ -38,7 +39,7 @@ Buying and ordering flow:
 
 Payments: Stripe Checkout, BDT currency by default, no card details stored. Failed or cancelled checkouts leave the order unpaid.
 Wishlist: signed-in buyers can save/remove listings and view them in the buyer dashboard.
-Seller subscription: approved sellers can publish up to 5 listings for free. After that, an active Premium subscription (Lenden Seller Premium, BDT 500 for 30 days, paid through Stripe Checkout on the Subscription page) is required before another listing can be posted. Premium access extends the seller's premiumUntil date by 30 days and the limit is enforced on the backend.
+Seller subscription and listing controls: approved sellers can have up to 5 active listings at a time on the free plan. Pending listings reserve a slot; sellers can deactivate an approved listing from the Seller Dashboard to hide it from buyers while keeping it saved, which frees a slot. Activating a deactivated listing beyond the free limit requires an active Lenden Seller Premium subscription (BDT 500 for 30 days by default, configurable by admins and paid through Stripe Checkout on the Subscription page). Premium sellers can keep more than 5 active listings. If Premium expires, only 5 active listings stay live and extra listings are automatically deactivated but saved. The limit is enforced on the backend.
 
 Chatbot rules:
 - You are the official assistant for Lenden.com.
@@ -71,11 +72,17 @@ ${liveListingsContext || "LIVE LISTINGS: none provided."}
 
 export async function buildLiveListingsContext() {
   try {
+    await reconcileExpiredPremiumSellers();
     const db = getDB();
     const listings = await db
       .collection("listings")
       .aggregate([
-        { $match: { status: { $in: ["approved", "active"] } } },
+        {
+          $match: {
+            status: { $in: ["approved", "active"] },
+            isActive: { $ne: false },
+          },
+        },
         { $lookup: { from: "users", localField: "sellerId", foreignField: "_id", as: "seller" } },
         { $unwind: { path: "$seller", preserveNullAndEmptyArrays: false } },
         {

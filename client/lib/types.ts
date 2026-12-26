@@ -15,7 +15,9 @@ export interface User {
   businessName?: string;
   businessDescription?: string;
   premiumPlan?: "premium" | "free" | string | null;
+  premiumPlanName?: string | null;
   premiumUntil?: string | null;
+  premiumStartedAt?: string | null;
   wishlist?: string[];
   createdAt?: string;
 }
@@ -40,6 +42,10 @@ export interface Listing {
   location: string;
   sellerId: string;
   status: string;
+  isActive?: boolean;
+  activatedAt?: string | null;
+  deactivatedAt?: string | null;
+  deactivatedReason?: string | null;
   isFeatured: boolean;
   views: number;
   createdAt: string;
@@ -99,15 +105,67 @@ export interface Payment {
 
 export interface SubscriptionStatus {
   plan: "free" | "premium";
+  planId: string;
+  planName: string;
+  planDescription: string;
+  planActive: boolean;
   premiumActive: boolean;
   premiumUntil: string | null;
   freeListingLimit: number;
+  maxActiveListings: number | null;
   publishedListings: number;
+  activeListings: number;
+  inactiveListings: number;
+  totalListings: number;
   remainingFree: number;
   canPublish: boolean;
+  canActivate: boolean;
   priceBdt: number;
   durationDays: number;
   stripeConfigured: boolean;
+}
+
+export interface SubscriptionPlan {
+  id: string;
+  name: string;
+  description: string;
+  priceBdt: number;
+  durationDays: number;
+  isActive: boolean;
+  freeListingLimit: number;
+  updatedAt?: string | null;
+}
+
+export interface AdminSellerSubscription {
+  _id: string;
+  name: string;
+  email: string;
+  businessName: string;
+  sellerStatus: string | null;
+  isBanned: boolean;
+  premiumPlan: string;
+  premiumPlanName: string | null;
+  premiumActive: boolean;
+  subscriptionStatus: "active" | "expired" | "free";
+  premiumUntil: string | null;
+  premiumStartedAt: string | null;
+  premiumUpdatedAt: string | null;
+  activeListings: number;
+  inactiveListings: number;
+  totalListings: number;
+  freeListingLimit: number;
+  createdAt: string | null;
+}
+
+export interface AdminSubscriptionsResponse {
+  plan: SubscriptionPlan;
+  stats: {
+    totalSellers: number;
+    activePremium: number;
+    expiredPremium: number;
+    freeSellers: number;
+  };
+  sellers: AdminSellerSubscription[];
 }
 
 export interface SellerApplication {

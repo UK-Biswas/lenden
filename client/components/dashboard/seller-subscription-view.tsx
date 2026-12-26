@@ -161,23 +161,29 @@ export default function SellerSubscriptionView() {
     .filter((payment) => payment.status === "paid")
     .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
   const premiumActive = Boolean(subscription?.premiumActive);
+  const planName = subscription?.planName || "Lenden Seller Premium";
+  const planActive = subscription?.planActive !== false;
   const price = subscription?.priceBdt ?? 500;
   const durationDays = subscription?.durationDays ?? 30;
   const published = subscription?.publishedListings ?? 0;
+  const activeListings = subscription?.activeListings ?? published;
+  const inactiveListings = subscription?.inactiveListings ?? 0;
+  const pendingListings = Math.max(0, published - activeListings);
   const freeLimit = subscription?.freeListingLimit ?? 5;
   const remainingFree = subscription?.remainingFree ?? Math.max(0, freeLimit - published);
   const canPublish = subscription?.canPublish ?? false;
   const usagePercent = Math.min(100, Math.round((published / Math.max(1, freeLimit)) * 100));
   const stripeConfigured = subscription?.stripeConfigured ?? false;
+  const canCheckout = stripeConfigured && planActive;
   const pendingSessionId = searchParams.get("premium_session_id");
 
   const perks = [
     {
       icon: <Store className="size-5" />,
-      title: premiumActive ? "Unlimited listings" : "5 free listings",
+      title: premiumActive ? "Unlimited active listings" : `${freeLimit} active listings`,
       text: premiumActive
-        ? "Your Premium plan lets you publish unlimited listings while it is active."
-        : "Approved sellers can publish up to 5 listings for free. Upgrade to Premium to post more.",
+        ? "Your Premium plan lets you keep unlimited active listings while it is active. Deactivated listings stay saved and can be activated again anytime."
+        : `Free sellers can keep up to ${freeLimit} active listings (pending approvals hold a slot until reviewed). Deactivated listings stay saved and do not use an active slot.`,
     },
     {
       icon: <ShieldCheck className="size-5" />,
@@ -253,7 +259,7 @@ export default function SellerSubscriptionView() {
             <div className="min-w-0 flex-1">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-accent">
                 {premiumActive ? <Sparkles className="size-3.5" /> : <Store className="size-3.5" />}
-                {premiumActive ? "Lenden Seller Premium" : "Free Plan"}
+                {premiumActive ? planName : "Free Plan"}
               </span>
               <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
                 {!approved
@@ -261,27 +267,29 @@ export default function SellerSubscriptionView() {
                   : premiumActive
                     ? "Premium is active"
                     : remainingFree > 0
-                      ? `${remainingFree} free listing${remainingFree === 1 ? "" : "s"} remaining`
+                      ? `${remainingFree} free listing slot${remainingFree === 1 ? "" : "s"} remaining`
                       : "Free listing limit reached"}
               </h2>
               {!approved ? (
                 <p className="mt-2 max-w-xl text-sm leading-6 text-white/65">
                   Complete your seller verification and wait for an administrator to approve your
-                  account. Once approved, you can publish up to {freeLimit} listings for free.
+                  account. Once approved, you can have up to {freeLimit} active listings for free.
                 </p>
               ) : (
                 <>
                   <p className="mt-2 max-w-xl text-sm leading-6 text-white/65">
                     {premiumActive
-                      ? `You can publish unlimited listings while your Premium plan is active${
+                      ? `You can have unlimited active listings while your ${planName} plan is active${
                           subscription?.premiumUntil ? ` until ${formatDate(subscription.premiumUntil)}` : ""
                         }.`
-                      : `You have used ${published} of ${freeLimit} free listings. After ${freeLimit} published listings, an active Premium subscription is required to post another listing.`}
+                      : `You are using ${published} of ${freeLimit} free listing slots (${activeListings} active${
+                          pendingListings > 0 ? `, ${pendingListings} pending approval` : ""
+                        }${inactiveListings > 0 ? `, ${inactiveListings} deactivated` : ""}). Free sellers can keep up to ${freeLimit} active listings. Deactivate a listing to free a slot, or upgrade to Premium for unlimited active listings.`}
                   </p>
                   {!premiumActive && (
                     <div className="mt-4 max-w-md">
                       <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-white/60">
-                        <span>Published listings</span>
+                        <span>Listing slots used</span>
                         <span>{published} / {freeLimit}</span>
                       </div>
                       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/15">
@@ -299,14 +307,16 @@ export default function SellerSubscriptionView() {
                   <Button
                     variant="accent"
                     onClick={startCheckout}
-                    disabled={checkoutLoading || !stripeConfigured || verifying}
+                    disabled={checkoutLoading || !canCheckout || verifying}
                   >
                     {checkoutLoading ? <Loader2 className="animate-spin" /> : <CreditCard />}
                     {checkoutLoading
                       ? "Redirecting to Stripe..."
-                      : premiumActive
-                        ? `Extend Premium — ${formatBDT(price)}`
-                        : `Upgrade to Premium — ${formatBDT(price)}`}
+                      : !planActive
+                        ? "Premium plan unavailable"
+                        : premiumActive
+                          ? `Extend Premium — ${formatBDT(price)}`
+                          : `Upgrade to Premium — ${formatBDT(price)}`}
                   </Button>
                 )}
                 {approved && (
@@ -317,6 +327,16 @@ export default function SellerSubscriptionView() {
                       disabled={!canPublish}
                     >
                       Add Product
+                    </Button>
+                  </Link>
+                )}
+                {approved && (
+                  <Link href="/dashboard/seller/manage">
+                    <Button
+                      variant="outline"
+                      className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                    >
+                      Manage Listings
                     </Button>
                   </Link>
                 )}
@@ -331,7 +351,12 @@ export default function SellerSubscriptionView() {
                   </Link>
                 )}
               </div>
-              {approved && !stripeConfigured && (
+              {approved && !planActive && (
+                <p className="mt-3 text-xs leading-5 text-amber-200">
+                  Premium upgrades are temporarily unavailable. Contact support@lenden.com for help.
+                </p>
+              )}
+              {approved && planActive && !stripeConfigured && (
                 <p className="mt-3 text-xs leading-5 text-amber-200">
                   Stripe payments are not configured on the server. Contact support@lenden.com to
                   upgrade.
@@ -342,7 +367,7 @@ export default function SellerSubscriptionView() {
                   {checkoutError}
                 </p>
               )}
-              {approved && (
+              {approved && planActive && (
                 <p className="mt-3 text-xs leading-5 text-white/55">
                   {formatBDT(price)} for {durationDays} days, paid securely through Stripe Checkout.
                   Your plan extends from the current expiry date when Premium is still active.
@@ -390,9 +415,23 @@ export default function SellerSubscriptionView() {
               </span>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-muted">Published listings</span>
+              <span className="text-muted">Active listings</span>
               <span className="font-semibold text-primary">
-                {approved ? `${published}${premiumActive ? "" : ` / ${freeLimit}`}` : "—"}
+                {approved
+                  ? `${activeListings}${premiumActive ? " (unlimited)" : ` / ${freeLimit}`}`
+                  : "—"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted">Pending approval</span>
+              <span className="font-semibold text-primary">
+                {approved ? pendingListings : "—"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted">Deactivated (saved)</span>
+              <span className="font-semibold text-primary">
+                {approved ? inactiveListings : "—"}
               </span>
             </div>
             <div className="flex items-center justify-between gap-3">

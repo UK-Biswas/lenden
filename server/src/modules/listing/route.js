@@ -8,6 +8,8 @@ import {
   deleteListing,
   sellerListings,
   sellerListingById,
+  activateSellerListing,
+  deactivateSellerListing,
   adminListings,
   adminModerateListing,
   adminFeatureListing,
@@ -32,6 +34,8 @@ router.delete("/:id", verifyToken, requireApprovedSeller, deleteListing);
 export const sellerListingsRouter = express.Router();
 sellerListingsRouter.get("/", verifyToken, requireApprovedSeller, sellerListings);
 sellerListingsRouter.get("/:id", verifyToken, requireApprovedSeller, sellerListingById);
+sellerListingsRouter.patch("/:id/activate", verifyToken, requireApprovedSeller, activateSellerListing);
+sellerListingsRouter.patch("/:id/deactivate", verifyToken, requireApprovedSeller, deactivateSellerListing);
 
 export const adminListingsRouter = express.Router();
 adminListingsRouter.get("/", verifyToken, requireRole("admin"), adminListings);

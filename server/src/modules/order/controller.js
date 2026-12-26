@@ -61,7 +61,11 @@ async function applyCashOnDelivery(orderId, buyerId) {
     throw httpError(409, "This item has already been sold");
   }
   const listing = await listingCollection().findOne({ _id: existing.listingId });
-  if (!listing || !["approved", "active"].includes(listing.status)) {
+  if (
+    !listing ||
+    !["approved", "active"].includes(listing.status) ||
+    listing.isActive === false
+  ) {
     throw httpError(409, "This listing is no longer available");
   }
 
@@ -151,6 +155,7 @@ export async function createOrderHandler(req, res) {
   const listing = await listingCollection().findOne({
     _id: new ObjectId(listingId),
     status: { $in: ["approved", "active"] },
+    isActive: { $ne: false },
   });
   if (!listing) throw httpError(404, "Listing is not available for purchase");
   if (String(listing.sellerId) === req.userId) throw httpError(400, "You cannot buy your own listing");
@@ -406,8 +411,15 @@ export async function adminRefundOrder(req, res) {
   await (await import("../payment/model.js")).markPaymentRefunded(id);
   await listingCollection().updateOne(
     { _id: order.listingId, status: "sold" },
-    { $set: { status: "approved", updatedAt: now } }
+    {
+      $set: { status: "approved", isActive: true, updatedAt: now },
+      $unset: { deactivatedAt: "", deactivatedReason: "" },
+    }
   );
+  // A refunded listing becomes live again; keep the seller's free-plan active
+  // listing limit enforced after the relist.
+  const { reconcileSellerActiveListings } = await import("../subscription/model.js");
+  await reconcileSellerActiveListings(order.sellerId);
   await notify(order.buyerId, {
     type: "order_refunded",
     title: "Order refunded",

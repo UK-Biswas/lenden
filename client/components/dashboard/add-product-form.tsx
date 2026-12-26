@@ -238,22 +238,24 @@ export default function AddProductForm() {
             <span>
               {premiumActive ? (
                 <>
-                  <strong className="font-semibold">Premium plan active.</strong> You can publish
-                  unlimited listings
+                  <strong className="font-semibold">Premium plan active.</strong> You can keep
+                  unlimited active listings
                   {subscription.premiumUntil ? ` until ${formatDate(subscription.premiumUntil)}` : ""}.
                 </>
               ) : quotaBlocked ? (
                 <>
-                  <strong className="font-semibold">Free listing limit reached.</strong> You have
-                  published {subscription.publishedListings} of {subscription.freeListingLimit} free
-                  listings. Upgrade to Premium to publish another listing.
+                  <strong className="font-semibold">Free listing limit reached.</strong> You have{" "}
+                  {subscription.publishedListings} of {subscription.freeListingLimit} free listing
+                  slots in use. Deactivate a listing from Manage Listings or upgrade to Premium to
+                  submit another listing.
                 </>
               ) : (
                 <>
                   <strong className="font-semibold">Free plan:</strong>{" "}
-                  {subscription.publishedListings} of {subscription.freeListingLimit} listings used —{" "}
-                  {subscription.remainingFree} free listing
-                  {subscription.remainingFree === 1 ? "" : "s"} remaining.
+                  {subscription.publishedListings} of {subscription.freeListingLimit} listing slots
+                  used — {subscription.remainingFree} free listing slot
+                  {subscription.remainingFree === 1 ? "" : "s"} remaining. Deactivated listings stay
+                  saved and do not use a slot.
                 </>
               )}
             </span>
@@ -452,7 +454,7 @@ export default function AddProductForm() {
                 <li>• Set a fair price — buyers compare across listings.</li>
                 <li>• New and edited listings go back to <strong className="text-foreground">pending</strong> until an admin approves them.</li>
                 <li>• Listings with active confirmed orders cannot be edited or deleted.</li>
-                <li>• The free plan includes up to 5 published listings. Premium unlocks unlimited listings.</li>
+                <li>• The free plan includes up to 5 active listings (pending approvals reserve a slot). Deactivate a listing in Manage Listings to free a slot; Premium unlocks unlimited active listings.</li>
               </ul>
               {error && (
                 <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
@@ -461,11 +463,15 @@ export default function AddProductForm() {
               )}
               {quotaBlocked && (
                 <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800">
-                  Your free listing limit is reached.{" "}
-                  <Link href="/dashboard/seller/subscription" className="font-semibold underline">
-                    Upgrade to Premium
+                  All 5 free listing slots are in use. Deactivate a listing from{" "}
+                  <Link href="/dashboard/seller/manage" className="font-semibold underline">
+                    Manage Listings
                   </Link>{" "}
-                  on the Subscription page to post another product.
+                  or{" "}
+                  <Link href="/dashboard/seller/subscription" className="font-semibold underline">
+                    upgrade to Premium
+                  </Link>{" "}
+                  on the Subscription page to submit another product.
                 </p>
               )}
               <Button
