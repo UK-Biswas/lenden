@@ -66,7 +66,8 @@ export default function OrderDetailView({
       ]);
       setOrder(orderRes.order);
       setReview((reviewsRes.items || []).find((item) => item.orderId === orderId) || null);
-      setPayment((paymentsRes.items || []).find((item) => paymentOrderId(item) === orderId) || null);
+      const orderPayments = (paymentsRes.items || []).filter((item) => paymentOrderId(item) === orderId);
+      setPayment(orderPayments.find((item) => item.status === "paid") || orderPayments[0] || null);
       if (silent) setError("");
     } catch (err) {
       if (!silent) setError(err instanceof Error ? err.message : "Could not load order details");
@@ -213,7 +214,8 @@ export default function OrderDetailView({
   const image = order.snapshot?.images?.[0] || order.listing?.images?.[0];
   const isCod = order.paymentMethod === "cod";
   const isUnpaidPending = order.status === "pending" && order.paymentStatus === "unpaid";
-  const isPayable = isUnpaidPending && !isCod;
+  const isFailedPending = order.status === "pending" && order.paymentStatus === "failed";
+  const isPayable = order.status === "pending" && !isCod && (isUnpaidPending || isFailedPending);
   const canMarkDelivered = order.status === "shipped";
   const canReview = order.status === "delivered" && !review;
   const isPaid = order.paymentStatus === "paid";
@@ -366,7 +368,7 @@ export default function OrderDetailView({
               {isPayable && (
                 <Link href={`/checkout/${order._id}`}>
                   <Button variant="secondary" className="w-full">
-                    Pay Now • {formatBDT(order.amount)}
+                    {isFailedPending ? "Retry Payment" : "Pay Now"} • {formatBDT(order.amount)}
                   </Button>
                 </Link>
               )}
@@ -396,7 +398,7 @@ export default function OrderDetailView({
                   <p className="mt-1.5 text-xs leading-5 text-amber-900/80">{review.comment}</p>
                 </div>
               )}
-              {!isUnpaidPending && !canMarkDelivered && !canReview && !isPaid && (
+              {!isUnpaidPending && !isFailedPending && !canMarkDelivered && !canReview && !isPaid && (
                 <p className="text-xs leading-5 text-muted">
                   No actions are available for this order right now.
                 </p>
@@ -408,8 +410,8 @@ export default function OrderDetailView({
                     : "Complete payment to submit your order to the seller for confirmation.")}
                 {order.status === "pending" && order.paymentStatus === "paid" &&
                   "Payment verified. Waiting for the seller to confirm your order."}
-                {order.status === "pending" && order.paymentStatus === "failed" &&
-                  "Payment was not completed. Place a new purchase request if the item is still available."}
+                {isFailedPending &&
+                  "Payment was not completed. You can retry online payment while this order is still pending."}
                 {order.status === "confirmed" && "Seller confirmed your order. They will ship your item shortly."}
                 {order.status === "shipped" && "Your item is on the way. Mark it as delivered once you receive it."}
                 {order.status === "delivered" && "Delivered. You can leave one verified review for this order."}

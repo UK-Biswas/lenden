@@ -54,6 +54,11 @@ export function PaymentSuccess() {
         setAmount(res.order?.amount ?? null);
         return;
       }
+      if (res.paymentStatus === "failed") {
+        setState("error");
+        setMessage("Your payment was not completed. Return to the order to retry payment.");
+        return;
+      }
       setState("pending");
       setMessage(res.message || "Payment has not been confirmed yet.");
     } catch (err) {

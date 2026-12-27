@@ -194,10 +194,12 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
   const image = snapshot?.images?.[0] || order.listing?.images?.[0];
   const isCod = order.paymentMethod === "cod";
   const isUnpaidPending = order.status === "pending" && order.paymentStatus === "unpaid";
-  const isPayable = isUnpaidPending && !isCod;
+  const isFailedPending = order.status === "pending" && order.paymentStatus === "failed";
+  const isPayable = order.status === "pending" && !isCod && (isUnpaidPending || isFailedPending);
   const isPaid = order.paymentStatus === "paid";
-  const isClosed = ["cancelled", "refunded"].includes(order.status) || ["failed", "refunded"].includes(order.paymentStatus);
+  const isClosed = ["cancelled", "refunded"].includes(order.status) || order.paymentStatus === "refunded";
   const isCodActive = isCod && !isPaid && !isClosed;
+  const canEditShipping = order.status === "pending" && order.paymentStatus === "unpaid";
 
   return (
     <div className="container-page py-8 sm:py-12">
@@ -289,7 +291,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                   </span>
                 </p>
               </div>
-              {isPayable && (
+              {canEditShipping && (
                 <Button variant="outline" size="sm" onClick={() => setAddressOpen(true)}>
                   <Pencil /> Edit
                 </Button>
@@ -403,6 +405,14 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
 
           {!isPaid && isPayable && (
             <>
+              {isFailedPending && (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
+                  <p>
+                    Your previous payment attempt did not complete. Retry online payment below, or
+                    cancel this order if you no longer want it.
+                  </p>
+                </div>
+              )}
               {!order.shippingPhone && (
                 <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
                   <p>Add a mobile number to your shipping details before continuing.</p>
@@ -436,7 +446,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                 </div>
               )}
 
-              <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <div className={isUnpaidPending ? "mt-4 grid grid-cols-2 gap-2.5" : "mt-4 grid gap-2.5"}>
                 <Button
                   variant="secondary"
                   className="w-full px-2 text-xs sm:px-3 sm:text-sm"
@@ -444,17 +454,19 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                   disabled={paying || codPlacing || !order.shippingPhone}
                 >
                   {paying ? <Loader2 className="animate-spin" /> : <CreditCard />}
-                  Pay Now
+                  {isFailedPending ? "Retry Payment" : "Pay Now"}
                 </Button>
-                <Button
-                  variant="secondary"
-                  className="w-full px-2 text-xs sm:px-3 sm:text-sm"
-                  onClick={placeCodOrder}
-                  disabled={codPlacing || paying || !order.shippingPhone}
-                >
-                  {codPlacing ? <Loader2 className="animate-spin" /> : <Banknote />}
-                  Cash on Delivery
-                </Button>
+                {isUnpaidPending && (
+                  <Button
+                    variant="secondary"
+                    className="w-full px-2 text-xs sm:px-3 sm:text-sm"
+                    onClick={placeCodOrder}
+                    disabled={codPlacing || paying || !order.shippingPhone}
+                  >
+                    {codPlacing ? <Loader2 className="animate-spin" /> : <Banknote />}
+                    Cash on Delivery
+                  </Button>
+                )}
               </div>
               <Button
                 variant="destructive-outline"
@@ -474,8 +486,8 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                 <div>
                   <p className="text-sm font-semibold">This order is closed</p>
                   <p className="mt-1 text-xs leading-5 text-red-700">
-                    Payment cannot be started for a cancelled, refunded or failed order. Return to
-                    your orders to review available actions.
+                    Payment cannot be started for a cancelled or refunded order. Return to your
+                    orders to review available actions.
                   </p>
                 </div>
               </div>

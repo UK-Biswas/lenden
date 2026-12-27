@@ -310,7 +310,8 @@ export default function BuyerOrdersView({
             const isBusy = busyId === order._id;
             const isCod = order.paymentMethod === "cod";
             const isUnpaidPending = order.status === "pending" && order.paymentStatus === "unpaid";
-            const isPayable = isUnpaidPending && !isCod;
+            const isFailedPending = order.status === "pending" && order.paymentStatus === "failed";
+            const isPayable = order.status === "pending" && !isCod && (isUnpaidPending || isFailedPending);
             const canConfirmDelivery = order.status === "shipped";
             const canReview = order.status === "delivered" && !review;
 
@@ -425,7 +426,9 @@ export default function BuyerOrdersView({
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted">Next step</p>
                       {isPayable && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
-                          Complete payment to submit this order to the seller for confirmation.
+                          {isFailedPending
+                            ? "Your payment did not complete. Retry online payment to submit this order to the seller for confirmation."
+                            : "Complete payment to submit this order to the seller for confirmation."}
                         </p>
                       )}
                       {isUnpaidPending && isCod && (
@@ -439,12 +442,7 @@ export default function BuyerOrdersView({
                           Payment verified. Waiting for the seller to confirm your order.
                         </p>
                       )}
-                      {order.status === "pending" && order.paymentStatus === "failed" && (
-                        <p className="mt-1.5 text-sm leading-5 text-muted">
-                          Payment was not completed. You can place a new purchase request if the item
-                          is still available.
-                        </p>
-                      )}
+
                       {order.status === "confirmed" && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
                           Seller confirmed your order. They will ship your item shortly.
@@ -471,34 +469,17 @@ export default function BuyerOrdersView({
                     </div>
 
                     <div className="grid gap-2">
-                      {isUnpaidPending && (
-                        <>
-                          {isPayable && (
-                            <Link href={`/checkout/${order._id}`}>
-                              <Button variant="secondary" className="w-full">
-                                Pay Now — {formatBDT(order.amount)}
-                              </Button>
-                            </Link>
-                          )}
-                          <div className="grid grid-cols-2 gap-2">
-                            <Button variant="outline" size="sm" onClick={() => openAddressModal(order)}>
-                              <Pencil /> Address
-                            </Button>
-                            <Button
-                              variant="destructive-outline"
-                              size="sm"
-                              onClick={() => setCancelId(order._id)}
-                              disabled={isBusy}
-                            >
-                              <XCircle /> Cancel
-                            </Button>
-                          </div>
-                        </>
+                      {isPayable && (
+                        <Link href={`/checkout/${order._id}`}>
+                          <Button variant="secondary" className="w-full">
+                            {isFailedPending ? "Retry Payment" : "Pay Now"} — {formatBDT(order.amount)}
+                          </Button>
+                        </Link>
                       )}
 
-                      {order.status === "pending" && order.paymentStatus === "failed" && (
+                      {isUnpaidPending && (
                         <div className="grid grid-cols-2 gap-2">
-                          <Button variant="outline" size="sm" onClick={() => openAddressModal(order)} disabled>
+                          <Button variant="outline" size="sm" onClick={() => openAddressModal(order)}>
                             <Pencil /> Address
                           </Button>
                           <Button
@@ -510,6 +491,17 @@ export default function BuyerOrdersView({
                             <XCircle /> Cancel
                           </Button>
                         </div>
+                      )}
+
+                      {isFailedPending && (
+                        <Button
+                          variant="destructive-outline"
+                          size="sm"
+                          onClick={() => setCancelId(order._id)}
+                          disabled={isBusy}
+                        >
+                          <XCircle /> Cancel
+                        </Button>
                       )}
 
                       {canConfirmDelivery && (
