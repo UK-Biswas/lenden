@@ -106,7 +106,7 @@ export default function Navbar() {
           />
         </form>
 
-        <div className="ml-auto hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 md:flex">
           {isPending ? (
             <div className="h-9 w-24 animate-pulse rounded-xl bg-surface-2" />
           ) : user ? (
@@ -175,7 +175,7 @@ export default function Navbar() {
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="ml-auto grid size-10 place-items-center rounded-xl border border-border md:hidden cursor-pointer"
+          className="ml-auto grid size-10 place-items-center rounded-xl border border-border md:ml-0 lg:hidden cursor-pointer"
           aria-label="Toggle navigation menu"
         >
           {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -183,8 +183,8 @@ export default function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-border bg-white px-4 pb-5 pt-3 md:hidden">
-          <form onSubmit={submitSearch} className="relative mb-3">
+        <div className="border-t border-border bg-white px-4 pb-5 pt-3 lg:hidden">
+          <form onSubmit={submitSearch} className="relative mb-3 md:hidden">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <input
               value={query}
@@ -208,7 +208,7 @@ export default function Navbar() {
               </Link>
             ))}
           </nav>
-          <div className="mt-3 grid gap-2 border-t border-border pt-3">
+          <div className="mt-3 grid gap-2 border-t border-border pt-3 md:hidden">
             {user ? (
               <>
                 <Button variant="outline" onClick={() => { setMobileOpen(false); router.push(dashboardPath); }}>
