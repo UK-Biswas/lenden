@@ -32,6 +32,7 @@ export default function Chatbot() {
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -102,11 +103,28 @@ export default function Chatbot() {
     }
   }
 
+  function closeChat() {
+    setIsOpen(false);
+    launcherRef.current?.focus();
+  }
+
+  function handlePanelKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      closeChat();
+    }
+  }
+
   return (
     <>
       {isOpen && (
         <section
+          id="lenden-assistant-chat"
+          role="dialog"
+          aria-modal="false"
           aria-label="Lenden assistant chat"
+          aria-busy={isLoading}
+          onKeyDown={handlePanelKeyDown}
           className="fixed bottom-20 right-3 z-[70] flex h-[min(540px,72vh)] w-[min(380px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl border border-border bg-white shadow-[0_24px_70px_rgba(23,21,47,0.24)] sm:right-5"
         >
           <div className="relative flex items-center justify-between overflow-hidden bg-primary px-4 py-3.5 text-white">
@@ -124,7 +142,7 @@ export default function Chatbot() {
             </div>
             <button
               type="button"
-              onClick={() => setIsOpen(false)}
+              onClick={closeChat}
               aria-label="Close chat"
               className="relative grid size-8 place-items-center rounded-lg text-white/75 transition hover:bg-white/10 hover:text-white cursor-pointer"
             >
@@ -132,7 +150,13 @@ export default function Chatbot() {
             </button>
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto bg-surface/60 p-3.5">
+          <div
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions text"
+            aria-label="Conversation"
+            className="flex-1 space-y-3 overflow-y-auto bg-surface/60 p-3.5"
+          >
             {messages.map((message, index) => (
               <div
                 key={index}
@@ -162,7 +186,10 @@ export default function Chatbot() {
             )}
 
             {isLoading && (
-              <div className="flex w-fit items-center gap-1.5 rounded-2xl rounded-bl-md border border-border bg-white px-3.5 py-3 shadow-sm">
+              <div
+                role="status"
+                className="flex w-fit items-center gap-1.5 rounded-2xl rounded-bl-md border border-border bg-white px-3.5 py-3 shadow-sm"
+              >
                 <span className="size-1.5 animate-bounce rounded-full bg-secondary [animation-delay:-0.3s]" />
                 <span className="size-1.5 animate-bounce rounded-full bg-secondary [animation-delay:-0.15s]" />
                 <span className="size-1.5 animate-bounce rounded-full bg-secondary" />
@@ -179,7 +206,7 @@ export default function Chatbot() {
                 {needsLogin && (
                   <Link
                     href="/login"
-                    onClick={() => setIsOpen(false)}
+                    onClick={closeChat}
                     className="mt-1.5 inline-flex items-center gap-1 font-semibold text-red-800 underline"
                   >
                     <LogIn className="size-3.5" /> Log in to continue
@@ -200,6 +227,7 @@ export default function Chatbot() {
               placeholder="Ask about Lenden.com..."
               maxLength={2000}
               aria-label="Chat message"
+              enterKeyHint="send"
               disabled={isLoading}
               className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-sm outline-none transition focus:border-secondary focus:bg-white focus:ring-2 focus:ring-accent/25 disabled:opacity-60"
             />
@@ -216,10 +244,13 @@ export default function Chatbot() {
       )}
 
       <button
+        ref={launcherRef}
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-label={isOpen ? "Close chat" : "Chat with us"}
         aria-expanded={isOpen}
+        aria-controls="lenden-assistant-chat"
+        aria-haspopup="dialog"
         className="fixed bottom-4 right-3 z-[70] inline-flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-white shadow-[0_12px_35px_rgba(23,21,47,0.35)] transition hover:bg-primary/90 hover:shadow-[0_14px_40px_rgba(118,86,232,0.4)] sm:right-5 cursor-pointer"
       >
         <span className="grid size-8 place-items-center rounded-full bg-secondary">
