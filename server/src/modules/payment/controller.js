@@ -294,11 +294,18 @@ export async function verifyCheckoutSession(req, res) {
       message: freshOrder?.paymentStatus === "paid" ? "Payment confirmed" : "Payment could not be confirmed",
     });
   }
-  const existing = await getPaymentByOrder(orderId);
+  const existing =
+    (await paymentCollection().findOne(
+      { orderId: new ObjectId(orderId), "gatewayResponse.sessionId": sessionId },
+      { sort: { createdAt: -1 } }
+    )) || (await getPaymentByOrder(orderId));
   res.json({
     paid: false,
     paymentStatus: existing?.status || "pending",
-    message: "Payment is not confirmed yet",
+    message:
+      existing?.status === "failed"
+        ? "This payment attempt did not complete. You can retry payment from your order."
+        : "Payment is not confirmed yet",
   });
 }
 
