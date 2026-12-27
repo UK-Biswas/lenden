@@ -1,7 +1,7 @@
 ﻿export const WEBSITE_CONTEXT = `
 Website name: Lenden.com
 Tagline: Buy Smart. Sell Better.
-What it is: Lenden.com is a community buy-and-sell marketplace where people buy and sell pre-owned and new goods through moderated listings, verified sellers and secure online payments. It is not a classifieds board with unverified sellers â€” sellers and listings are reviewed by administrators before going live.
+What it is: Lenden.com is a community buy-and-sell marketplace where people buy and sell pre-owned and new goods through moderated listings, verified sellers and secure online payments. It is not a classifieds board with unverified sellers — sellers and listings are reviewed by administrators before going live.
 
 Audience and pages:
 - Home (/): dynamic hero, categories, featured and newest listings, public reviews and seller call-to-action.
@@ -30,9 +30,9 @@ Buying and ordering flow:
 1. Buyer opens a listing and clicks "Buy Now", confirms a shipping address and required mobile number, and an order is created with status "pending" and payment status "unpaid".
 2. Buyer continues to secure checkout (/checkout/[orderId]) and pays through Stripe hosted checkout. The payable amount is calculated on the server from the order, not trusted from the browser.
 3. Payment is confirmed only after the backend verifies it with Stripe (including webhook verification). Only then does payment status become "paid"; the order stays "pending" until the seller confirms it. The browser success page (/payment/success) asks the server to verify; it never marks payment paid by itself.
-4. Order statuses: pending â†’ confirmed â†’ shipped â†’ delivered, with cancelled and refunded as closed states. Payment status is tracked separately: unpaid, paid, failed, refunded.
+4. Order statuses: pending → confirmed → shipped → delivered, with cancelled and refunded as closed states. Payment status is tracked separately: unpaid, paid, failed, refunded.
 5. Sellers confirm paid pending orders, mark confirmed orders as "shipped" and can mark shipped orders as "delivered". Buyers can also mark shipped orders as delivered. Pending unpaid orders can be cancelled by the buyer. Cancelled, refunded or already-paid orders cannot be paid again.
-6. Only buyers with a delivered order can submit a review, and only once per order. Reviews have a 1â€“5 star rating and a comment. Reviews help other buyers and build seller ratings.
+6. Only buyers with a delivered order can submit a review, and only once per order. Reviews have a 1–5 star rating and a comment. Reviews help other buyers and build seller ratings.
 
 Payments:
 - Payments are processed by Stripe Checkout. Lenden does not store card details.

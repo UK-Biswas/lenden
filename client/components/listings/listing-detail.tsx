@@ -233,7 +233,7 @@ export default function ListingDetail({ id }: { id: string }) {
         }),
       });
       toast.success(
-        res.existing ? "You already have a pending order â€” continuing to checkout" : "Purchase request created"
+        res.existing ? "You already have a pending order — continuing to checkout" : "Purchase request created"
       );
       setOrderOpen(false);
       router.push(`/checkout/${res.order._id}`);
@@ -547,7 +547,7 @@ export default function ListingDetail({ id }: { id: string }) {
               <div>
                 <p className="text-sm font-semibold text-primary">{listing.title}</p>
                 <p className="mt-1 text-xs text-muted">
-                  {CONDITION_LABELS[listing.condition] || listing.condition} Â· {listing.location}
+                  {CONDITION_LABELS[listing.condition] || listing.condition} · {listing.location}
                 </p>
               </div>
               <p className="shrink-0 text-lg font-bold text-primary">{formatBDT(listing.price)}</p>
