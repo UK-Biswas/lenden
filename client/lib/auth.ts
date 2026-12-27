@@ -2,7 +2,7 @@
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { jwt } from "better-auth/plugins";
 import { APIError } from "better-auth/api";
-import { MongoClient } from "mongodb";
+import { MongoClient, type Db } from "mongodb";
 
 type AuthHookContext =
   | {
@@ -38,16 +38,60 @@ const socialProviders =
     : {};
 
 const globalForAuth = globalThis as unknown as { _lendenMongo?: MongoClient };
+const mongoUri = process.env.BETTER_AUTH_DB_URL as string;
 
-const client =
-  globalForAuth._lendenMongo ??
-  new MongoClient(process.env.BETTER_AUTH_DB_URL as string);
-
-if (process.env.NODE_ENV !== "production") {
-  globalForAuth._lendenMongo = client;
+function createMongoClient() {
+  const mongoClient = new MongoClient(mongoUri, {
+    serverSelectionTimeoutMS: 10000,
+    connectTimeoutMS: 10000,
+    maxPoolSize: 10,
+  });
+  const releaseClient = () => {
+    if (globalForAuth._lendenMongo === mongoClient) {
+      globalForAuth._lendenMongo = undefined;
+    }
+  };
+  mongoClient.on("topologyClosed", releaseClient);
+  mongoClient.on("close", releaseClient);
+  return mongoClient;
 }
 
-const db = client.db("lenden");
+function isClientOpen(mongoClient: MongoClient) {
+  const topology = (
+    mongoClient as unknown as { topology?: { isConnected?: () => boolean } }
+  ).topology;
+  if (!topology || typeof topology.isConnected !== "function") return true;
+  return topology.isConnected();
+}
+
+function getMongoClient() {
+  const existing = globalForAuth._lendenMongo;
+  if (existing && isClientOpen(existing)) return existing;
+  if (existing) globalForAuth._lendenMongo = undefined;
+  const mongoClient = createMongoClient();
+  globalForAuth._lendenMongo = mongoClient;
+  return mongoClient;
+}
+
+// A failed initial MongoDB connection closes the driver topology permanently for
+// that MongoClient instance. Delegate every operation to the active client and
+// drop closed clients so a later request in the same serverless instance can
+// reconnect instead of returning MongoTopologyClosedError forever.
+const client = new Proxy({} as MongoClient, {
+  get(_target, prop) {
+    const active = getMongoClient();
+    const value = Reflect.get(active, prop, active);
+    return typeof value === "function" ? value.bind(active) : value;
+  },
+});
+
+const db = new Proxy({} as Db, {
+  get(_target, prop) {
+    const database = getMongoClient().db("lenden");
+    const value = Reflect.get(database, prop, database);
+    return typeof value === "function" ? value.bind(database) : value;
+  },
+});
 
 export const auth = betterAuth({
   appName: "Lenden.com",
