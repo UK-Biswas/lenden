@@ -186,7 +186,7 @@ export default function SellerOverview() {
     {
       label: "Pending Shipments",
       value: stats.pendingShipments,
-      hint: "Paid orders to fulfil",
+      hint: "Paid or COD orders to fulfil",
       icon: <Truck className="size-5" />,
       tone: "bg-amber-100 text-amber-600",
     },
