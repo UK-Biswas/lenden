@@ -184,7 +184,7 @@ export async function getAdminStats() {
     totals: {
       totalAccounts: usersFacet?.totalAccounts?.[0]?.count || 0,
       totalUsers: roleCounts.user || 0,
-      totalSellers: (roleCounts.seller || 0) + 0,
+      totalSellers: (sellerStatusCounts.pending || 0) + (sellerStatusCounts.approved || 0),
       pendingSellers: sellerStatusCounts.pending || 0,
       approvedSellers: sellerStatusCounts.approved || 0,
       bannedUsers: usersFacet?.banned?.[0]?.count || 0,
@@ -255,8 +255,13 @@ export async function getSellerStats(sellerId) {
                     $cond: [
                       {
                         $and: [
-                          { $eq: ["$paymentStatus", "paid"] },
                           { $in: ["$status", ["pending", "confirmed", "shipped"]] },
+                          {
+                            $or: [
+                              { $eq: ["$paymentStatus", "paid"] },
+                              { $eq: ["$paymentMethod", "cod"] },
+                            ],
+                          },
                         ],
                       },
                       1,
