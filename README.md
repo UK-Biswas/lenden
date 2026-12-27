@@ -6,9 +6,13 @@ Lenden.com is a full-stack community buy-and-sell marketplace where buyers disco
 
 ## Live URL
 
+- **Live website:** https://lenden-client.vercel.app
+- **Live API:** https://lenden-server-opal.vercel.app
+- **GitHub repository:** https://github.com/UK-Biswas/lenden (contains both `client/` and `server/`)
 - **Local application:** http://localhost:3000
 - **Local API:** http://localhost:5000
-- **Production:** Add the deployed frontend URL here after deployment (for example a Vercel client + Render/Railway Express API + MongoDB Atlas).
+
+Production is deployed on Vercel as two projects: `lenden-client` (Next.js App Router) and `lenden-server` (Express serverless entry point). Both use the same MongoDB Atlas database. The deployed Stripe integration runs in Stripe test mode.
 
 ## Purpose
 
@@ -107,6 +111,14 @@ Lenden.com gives a community a trusted place to trade new and pre-owned goods. S
 - Express builds the system instruction from `server/src/modules/chat/context.js` plus **live approved listing context** read from MongoDB at request time (suspended/banned sellers excluded). The assistant never invents listings, prices or policies, and replies in Bangla when the visitor writes in Bangla.
 - Loading, error and "please log in" states are handled in the chat widget.
 
+## Optional Distinction Features
+
+- **Wishlist / Save for Later:** buyers can save listings from listing cards/details, manage them in `/dashboard/user/wishlist`, and see the wishlist count on the buyer overview.
+- **Featured Listings:** admin can feature/unfeature approved listings; featured items get priority visibility on the home page and a Featured badge on cards.
+- **In-App Notifications:** persistent notification center with unread counts, mark-one/mark-all read and click-through links for approvals, payments, order milestones, refunds, account actions and Premium activation.
+- **Downloadable Payment Receipts:** buyers can download a generated receipt from paid order details (receipt downloads are disabled for unpaid/failed payments).
+- **Seller Premium Subscription:** free sellers can publish up to 5 listings; Stripe-powered Seller Premium (BDT 500 / 30 days by default) unlocks unlimited active listings and is managed from the seller dashboard with admin visibility.
+
 ## Required Route Checklist
 
 | Requirement | Route |
@@ -126,7 +138,7 @@ Lenden.com gives a community a trusted place to trade new and pre-owned goods. S
 
 ```text
 lenden/
-├── client/                     # Next.js App Router application (nested git repo)
+├── client/                     # Next.js App Router application
 │   ├── app/
 │   │   ├── (site)/             # Public pages + loading.tsx
 │   │   ├── api/chat/           # Authenticated proxy to Express AI route
@@ -136,8 +148,10 @@ lenden/
 │   ├── components/             # UI primitives, listings, dashboard, chatbot, notification bell
 │   ├── lib/                    # Auth, API client, types, formatting
 │   └── .env.example
-└── server/                     # Express ES Modules API (root git repo)
-    ├── server.js               # Entry point
+└── server/                     # Express ES Modules API
+    ├── server.js               # Local production entry point
+    ├── api/index.js            # Vercel serverless entry point
+    ├── vercel.json             # Vercel rewrites and function settings
     ├── src/
     │   ├── app.js              # Express app and route mounting
     │   ├── config/             # DB connection, idempotent initialization and seed
@@ -212,9 +226,31 @@ Checkout success is also verified server-side via `POST /api/payments/verify` wh
 - `npm run lint` - ESLint
 - `npm run typecheck` - TypeScript check
 
+## Production Deployment (Vercel)
+
+| Project | Root directory | Production URL | Notes |
+| --- | --- | --- | --- |
+| `lenden-client` | `client/` | https://lenden-client.vercel.app | Vercel framework preset: Next.js; security headers and `X-Powered-By` disabled in `next.config.ts` |
+| `lenden-server` | `server/` | https://lenden-server-opal.vercel.app | Express exported through `api/index.js`; `vercel.json` rewrites all requests to the serverless function |
+
+Deploy both projects from the repository root after setting production environment variables in the Vercel dashboard (values are never committed):
+
+```bash
+vercel --prod --cwd server
+vercel --prod --cwd client
+```
+
+Production configuration notes:
+- Client production env includes `BETTER_AUTH_SECRET`, `BETTER_AUTH_DB_URL`, `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` set to `https://lenden-client.vercel.app`, `NEXT_PUBLIC_API_BASE_URL` and `BACKEND_API_URL` set to `https://lenden-server-opal.vercel.app`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, and matching `JWT_ISSUER` / `JWT_AUDIENCE`.
+- Server production env includes `MONGODB_URI`, `DB_NAME`, `CLIENT_URL=https://lenden-client.vercel.app`, matching `JWT_ISSUER` / `JWT_AUDIENCE`, `STRIPE_SECRET_KEY` (Stripe test key), `STRIPE_WEBHOOK_SECRET`, `STRIPE_CURRENCY`, `IMGBB_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, and `PREMIUM_PRICE_BDT`.
+- CORS on the Express API allows the production client origin and credentials preflight succeeds. Vercel Deployment Protection is disabled for these public projects so API and page requests are not blocked by a Vercel login screen.
+- Stripe test-mode webhook endpoint: `https://lenden-server-opal.vercel.app/api/payments/webhook` with events `checkout.session.completed`, `async_payment_succeeded`, `async_payment_failed`, and `expired`; its signing secret is stored in `STRIPE_WEBHOOK_SECRET` on the Vercel server project.
+- Google OAuth authorized redirect URI: `https://lenden-client.vercel.app/api/auth/callback/google`.
+- Redeploying the server is required whenever server environment variables change so the new values are baked into the serverless deployment.
+
 ## Environment Variables
 
-Never commit `.env` files. See `client/.env.example` and `server/.env.example` for full templates. Only variable names are documented here; values stay in your local environment or deployment secret manager.
+Never commit `.env` files. See `client/.env.example` and `server/.env.example` for full templates. Only variable names are documented here; values stay in your local environment or deployment secret manager (Vercel project environment variables in production).
 
 **Client (`client/.env`)**
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_DB_URL`
@@ -232,9 +268,9 @@ Never commit `.env` files. See `client/.env.example` and `server/.env.example` f
 - `IMGBB_API_KEY`
 - `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.1-flash-lite`, automatic fallback to `gemini-3.5-flash-lite`) - backend only
 
-## DEMO Test Accounts (development only)
+## Test Accounts (all roles)
 
-Initialization seeds these dedicated DEMO test accounts only when missing (defaults are shown below; override hashed seed values via the server environment variables if needed). Passwords are stored only as scrypt hashes (never plaintext) in the `account` collection. In non-production builds the login page displays a clearly labeled "DEMO test accounts" panel with this email/password list and a one-click autofill option; production builds never render that panel or receive the credentials. Real users' credentials are never displayed. Replace or remove these DEMO accounts before any real deployment:
+Initialization seeds these dedicated test accounts only when missing (defaults are shown below; override hashed seed values via the server environment variables if needed). Passwords are stored only as scrypt hashes (never plaintext) in the `account` collection. They work with email/password login on both the local app and the live deployment for evaluator testing. In non-production builds the login page displays a clearly labeled "DEMO test accounts" panel with this email/password list and a one-click autofill option; production builds never render that panel or receive the credentials in the client bundle. Real users' credentials are never displayed. Replace or remove these accounts before operating a real marketplace:
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -242,7 +278,7 @@ Initialization seeds these dedicated DEMO test accounts only when missing (defau
 | DEMO Buyer | `buyer@lenden.com` | `Buyer@123` |
 | DEMO Seller (approved) | `seller@lenden.com` | `Seller@123` |
 
-Change these credentials for any real deployment.
+The admin account has full platform management access, the buyer account can browse, purchase, manage wishlist/orders/reviews and apply to become a seller, and the seller account is an approved store that can manage listings, orders, purchases and the Premium subscription. Change these credentials for any real deployment.
 
 ## API Overview
 
@@ -272,14 +308,25 @@ Change these credentials for any real deployment.
 - Image uploads require a valid JWT, enforce a 5MB limit, validate MIME type plus file signatures and return generic errors without exposing upstream details.
 - Login credentials are posted only to Better Auth, passwords are never stored in localStorage/sessionStorage, passwords are stored as hashes in MongoDB, and the development-only test-account panel with one-click autofill is never rendered in production builds.
 - Public listing queries never expose seller PII (phone, email, address) and exclude banned/suspended sellers.
+- Client responses send `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and `Strict-Transport-Security` headers and omit the `X-Powered-By` header.
 - API errors return generic messages for unexpected 500 errors.
 
 ## Verification Performed
-- Express ESLint clean; client ESLint and TypeScript clean; Next.js production build completed successfully.
-- Login UI tested in the browser: inline validation (required email, email format), wrong-password alert + loading/disabled state, successful email/password login redirecting to `/`, password field masked, Google button rendered with the email form and the development-only test-account panel lists seeded test emails/passwords with one-click autofill.
-- ImgBB upload tested end-to-end: unauthenticated request rejected (401), valid PNG uploaded through JWT-protected Express route to ImgBB and URL returned, fake image content and unsupported MIME rejected (400).
-- Stripe Checkout verified with the configured test keys: cancelled orders are rejected, a hosted Checkout Session is created, an open session is reused on repeat checkout requests, and test sessions are expired during cleanup; Stripe webhook signature verification still requires `STRIPE_WEBHOOK_SECRET`.
-- Production build (`npm run build`) verified: the login page renders Google OAuth plus email/password, no test-account panel is rendered, and no seeded test emails or passwords appear in production HTML or static JavaScript assets. Development mode shows the labeled test-account panel with one-click autofill.
-- Automated API smoke tests verified: seeded auth and JWT issuance (issuer/audience + JWKS), RBAC denials, admin-only endpoints, seller apply/approve/reject flow, ban/unban and notifications, order creation + seller notification, notification read endpoints, admin user detail, admin listing condition filter and moderation guard, category duplicate-name guard, seller suspend/reactivate hiding and restoring listings, seller suspend notifications, admin monthly aggregation ordering, chatbot auth requirement, Next.js chat proxy -> Express JWT -> Gemini reply, and direct Express AI route.
-- All buyer/seller/admin dashboard routes render with the correct session and redirect unauthenticated or wrong-role users.
-- Real Google OAuth, Stripe checkout/webhooks/refunds, ImgBB uploads and live Gemini replies require the corresponding project credentials in `client/.env` and `server/.env`. Check `server/.env` for `IMGBB_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `GEMINI_API_KEY` and `client/.env` for `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` before testing those integrations. Stripe webhooks cannot be fully tested until `STRIPE_WEBHOOK_SECRET` is set; Google OAuth requires the redirect URI `http://localhost:3000/api/auth/callback/google` to be registered in Google Cloud Console.
+- Final code quality checks: Express ESLint clean; client ESLint, TypeScript check and Next.js production build clean.
+- Local automated regression suites against the Express API and MongoDB: marketplace feature suite (72 checks), seller Premium subscription suite (159 checks), and Cash on Delivery / payment suite all passed. Each suite uses temporary records only, cleans them up, and verifies collection counts are restored.
+- Local browser UI checks: required/format login validation, wrong-password alert and loading state, successful login and session persistence after reload, protected route redirects, buyer/seller/admin dashboards, responsive navbar breakpoints, failed-payment retry UX, receipt download for paid orders, and live assistant loading/error/reply states with no browser console errors.
+- Local Stripe verification with test keys: cancelled/refunded/paid orders cannot start a new payment, hosted Checkout Session creation, failed online payment retry, session-specific verify status, duplicate-payment prevention, and signed webhook raw-body verification.
+- ImgBB upload tested end-to-end: unauthenticated request rejected (401), valid image uploaded through the JWT-protected Express route and URL returned, fake image content and unsupported MIME types rejected (400).
+- Production build behavior verified: production login renders Google OAuth plus email/password without the development-only test-account panel or seeded credentials in HTML/static assets; development mode shows the labeled test-account panel.
+- Production HTTP verification suite: 101 checks passed against https://lenden-client.vercel.app and https://lenden-server-opal.vercel.app, covering public routes and custom 404, listing/category detail refresh safety, unauthenticated private-route redirects, CORS and preflight for the client origin, search/filter/sort/pagination, all three role logins with Better Auth cookies and JWT minting, private dashboard routes with session persistence and wrong-role `/unauthorized` redirects, JWT-protected API access and 401/403 RBAC denials, buyer/seller/admin aggregation stats, buyer/seller/admin feature APIs, public AI context safety, live Express and Next-proxied Gemini chat replies, Google OAuth production redirect, and signed Stripe webhook acceptance with invalid signature rejection.
+- Production end-to-end Stripe test-mode checkout completed in a browser: buyer logged in on the live site, opened a temporary approved listing, paid via hosted Stripe Checkout using test card `4242 4242 4242 4242`, landed on the verified payment success page, and the server-side state showed order `pending` with `paymentStatus: paid`, listing `sold`, a paid payment record and a buyer payment notification. The seller then confirmed and shipped the order, and the buyer confirmed delivery; notifications and seller/buyer stats were verified. Temporary listing, order, payment, notification and review records were removed afterward and database collection counts were restored.
+- Production assistant verified in a browser: authenticated buyer opened the chat widget, submitted a Bangla request for headphones under BDT 30,000 in Dhaka, saw the loading indicator, and received a live Gemini reply recommending the real Sony WH-1000XM5 listing with its price, condition, location and live listing URL (no invented listings).
+- Production webhook verified with a uniquely signed test event: valid signature returned HTTP 200 and invalid signature returned HTTP 400. The live Stripe test-mode webhook endpoint is configured for checkout completion, async payment and expiry events.
+- Production Google OAuth start verified: Better Auth returns a Google authorization URL whose `redirect_uri` is `https://lenden-client.vercel.app/api/auth/callback/google`, and Google accepts it with a redirect response (no `redirect_uri_mismatch`). Completing consent requires a human Google account and was not automated.
+- Production security headers verified after the final client deployment (see Security Notes): `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and `Strict-Transport-Security` are present, and `X-Powered-By` is absent.
+
+### External Service Notes
+- The deployed Stripe integration uses Stripe test mode keys so evaluators can complete test payments without real charges; use live keys and a live webhook endpoint for real money.
+- Google login is enabled only when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are configured; the production OAuth callback URI above is registered with the Google client.
+- ImgBB uploads and Gemini replies require valid `IMGBB_API_KEY` and `GEMINI_API_KEY` values; these are configured server-side in local `.env` files and Vercel production environment variables, never in the browser bundle.
+- Stripe webhook processing and payment verification both update the order/payment ledger idempotently; the order intentionally remains `pending` after payment until the seller confirms it so the seller controls fulfilment.
