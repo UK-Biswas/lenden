@@ -26,26 +26,41 @@ export async function apiFetch<T>(
   options: RequestInit & { auth?: boolean } = {}
 ): Promise<T> {
   const { auth = false, headers, ...rest } = options;
-  const finalHeaders = new Headers(headers);
-  if (rest.body && !(rest.body instanceof FormData) && !finalHeaders.has("Content-Type")) {
-    finalHeaders.set("Content-Type", "application/json");
-  }
-  if (auth) {
-    const token = await getAuthToken();
+
+  async function send(token: string | null) {
+    const finalHeaders = new Headers(headers);
+    if (rest.body && !(rest.body instanceof FormData) && !finalHeaders.has("Content-Type")) {
+      finalHeaders.set("Content-Type", "application/json");
+    }
     if (token) finalHeaders.set("Authorization", `Bearer ${token}`);
+    const response = await fetch(`${API_BASE}${path}`, {
+      ...rest,
+      headers: finalHeaders,
+      cache: "no-store",
+    });
+    const text = await response.text();
+    let data: unknown = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = { message: text };
+    }
+    return { response, data };
   }
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...rest,
-    headers: finalHeaders,
-    cache: "no-store",
-  });
-  let data: unknown = null;
-  const text = await response.text();
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = { message: text };
+
+  let token: string | null = null;
+  if (auth) token = await getAuthToken();
+  let { response, data } = await send(token);
+
+  if (auth && response.status === 401) {
+    clearAuthToken();
+    const refreshed = await getAuthToken(true);
+    if (refreshed && refreshed !== token) {
+      token = refreshed;
+      ({ response, data } = await send(token));
+    }
   }
+
   if (!response.ok) {
     const message =
       (data as { message?: string })?.message || `Request failed with status ${response.status}`;
@@ -65,16 +80,34 @@ export function buildQuery(params: Record<string, string | number | undefined | 
 }
 
 export async function uploadImage(file: File): Promise<string> {
-  const token = await getAuthToken();
+  async function send(token: string) {
+    const form = new FormData();
+    form.append("image", file);
+    const response = await fetch(`${API_BASE}/api/uploads/image`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    const data = (await response.json().catch(() => null)) as { url?: string; message?: string } | null;
+    return { response, data };
+  }
+
+  let token = await getAuthToken();
   if (!token) throw new Error("Please log in to upload images");
-  const form = new FormData();
-  form.append("image", file);
-  const response = await fetch(`${API_BASE}/api/uploads/image`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok || !data?.url) throw new Error(data?.message || "Image upload failed");
-  return data.url as string;
+  let result = await send(token);
+
+  if (result.response.status === 401) {
+    clearAuthToken();
+    const refreshed = await getAuthToken(true);
+    if (refreshed && refreshed !== token) {
+      token = refreshed;
+      result = await send(token);
+    }
+  }
+
+  if (result.response.status === 401) clearAuthToken();
+  if (!result.response.ok || !result.data?.url) {
+    throw new Error(result.data?.message || "Image upload failed");
+  }
+  return result.data.url;
 }
