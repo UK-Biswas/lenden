@@ -68,7 +68,7 @@ export default function RegisterForm() {
         name: name.trim(),
         email: email.trim(),
         password,
-        role,
+        signupRole: role,
       };
       if (mode === "sell" && businessName.trim()) payload.businessName = businessName.trim();
       if (profileImage.trim()) payload.profileImage = profileImage.trim();
@@ -84,7 +84,7 @@ export default function RegisterForm() {
       toast.success(
         mode === "sell"
           ? "Seller account created! Complete verification from your dashboard."
-          : "Account created. Welcome to Lenden!"
+          : "Account created. Welcome to Bechedaw!"
       );
       router.push(safeRedirect || dashboardForRole(role));
       router.refresh();
@@ -103,7 +103,7 @@ export default function RegisterForm() {
           <div className="relative">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Create account</p>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
-              Join the Lenden community
+              Join the Bechedaw community
             </h1>
             <p className="mt-2 max-w-lg text-sm leading-6 text-white/65">
               Choose how you want to start. You can always apply to become a seller later from the
@@ -319,7 +319,7 @@ export default function RegisterForm() {
               <ArrowRight />
             </Button>
             <p className="text-center text-xs leading-5 text-muted">
-              By creating an account you agree to use Lenden.com responsibly and provide accurate
+              By creating an account you agree to use Bechedaw.com responsibly and provide accurate
               information.
             </p>
           </form>

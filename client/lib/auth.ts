@@ -94,7 +94,7 @@ const db = new Proxy({} as Db, {
 });
 
 export const auth = betterAuth({
-  appName: "Lenden.com",
+  appName: "Bechedaw.com",
   baseURL: authBaseUrl,
   trustedOrigins: Array.from(new Set([appUrl, authBaseUrl])),
   onAPIError: {
@@ -120,23 +120,44 @@ export const auth = betterAuth({
           });
         }
       }
+      if (path.endsWith("/update-user")) {
+        const body = (ctx as { body?: Record<string, unknown> }).body;
+        const protectedFields = ["role", "sellerStatus", "isBanned", "wishlist", "signupRole"];
+        for (const field of protectedFields) {
+          if (body && Object.prototype.hasOwnProperty.call(body, field)) {
+            throw new APIError("BAD_REQUEST", {
+              message: `${field} cannot be updated from this endpoint`,
+            });
+          }
+        }
+      }
     },
   },
   user: {
     modelName: "users",
     additionalFields: {
+      // Registration intent only. Never persisted as an authorization source;
+      // the database hook below converts it to a validated role.
+      signupRole: {
+        type: "string",
+        required: false,
+        returned: false,
+      },
       role: {
         type: "string",
         required: false,
+        input: false,
         defaultValue: "user",
       },
       sellerStatus: {
         type: "string",
         required: false,
+        input: false,
       },
       isBanned: {
         type: "boolean",
         required: false,
+        input: false,
         defaultValue: false,
       },
       phone: {
@@ -162,6 +183,7 @@ export const auth = betterAuth({
       wishlist: {
         type: "string[]",
         required: false,
+        input: false,
         defaultValue: [],
       },
     },
@@ -170,7 +192,7 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user, context) => {
-          const requested = (user as Record<string, unknown>).role;
+          const requested = (user as Record<string, unknown>).signupRole;
           // Google OAuth sign-in/sign-up is for buyer accounts only.
           const role = isOAuthCallback(context)
             ? "user"
@@ -181,6 +203,7 @@ export const auth = betterAuth({
             data: {
               ...user,
               role,
+              signupRole: null,
               sellerStatus: role === "seller" ? "pending" : null,
               isBanned: false,
               wishlist: [],
