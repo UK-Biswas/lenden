@@ -1,8 +1,8 @@
-# Lenden.com - Community Buy & Sell Marketplace
+# Bechedaw.com - Community Buy & Sell Marketplace
 
 **Buy Smart. Sell Better.**
 
-Lenden.com is a full-stack community buy-and-sell marketplace where buyers discover moderated listings, save wishlists, place purchase requests and pay securely with Stripe, while verified sellers manage storefronts, fulfil orders and grow their reputation through verified buyer reviews.
+Bechedaw.com is a full-stack community buy-and-sell marketplace where buyers discover moderated listings, save wishlists, place purchase requests and pay securely with Stripe, while verified sellers manage storefronts, fulfil orders and grow their reputation through verified buyer reviews.
 
 ## Live URL
 
@@ -16,7 +16,7 @@ Production is deployed on Vercel as two projects: `lenden-client` (Next.js App R
 
 ## Purpose
 
-Lenden.com gives a community a trusted place to trade new and pre-owned goods. Sellers are reviewed before they can publish, every listing is moderated by an administrator, payments are verified server-side with Stripe, and buyers can only review sellers after a delivered order.
+Bechedaw.com gives a community a trusted place to trade new and pre-owned goods. Sellers are reviewed before they can publish, every listing is moderated by an administrator, payments are verified server-side with Stripe, and buyers can only review sellers after a delivered order.
 
 ## Tech Stack and Key npm Packages
 
@@ -35,7 +35,7 @@ Lenden.com gives a community a trusted place to trade new and pre-owned goods. S
 - Dynamic home page with live platform stats, categories, featured listings, newest listings, public reviews and seller call-to-action.
 - Hero primary CTA "Start Selling" and secondary CTA "Explore Listings".
 - Featured listing cards show image, title, short description, price, category, condition badge, location and an explicit "View Details" button.
-- 4-step "How Lenden.com Works" section and 5 "Why Choose Lenden.com" benefit cards including the AI Shopping Assistant.
+- 4-step "How Bechedaw.com Works" section and 5 "Why Choose Bechedaw.com" benefit cards including the AI Shopping Assistant.
 - Framer Motion animations, skeleton loaders (`loading.tsx`, listing/dashboard skeletons) and responsive royal-indigo design.
 - Listing browse page with advanced backend search/filter/sort/pagination: keyword search, category, condition, location, min/max price, sorting and pagination.
 - Listing details page with gallery, description, price in BDT, condition, location, seller profile and rating, public reviews, wishlist toggle and "Buy Now".
@@ -65,10 +65,10 @@ Lenden.com gives a community a trusted place to trade new and pre-owned goods. S
 - Overview: **Total Listings** (active/pending/sold breakdown), **Active Listings**, **Total Orders Received**, **Total Sales Revenue**, **Pending Shipments**, total views and recent orders.
 - Create listing (`/dashboard/seller/listings/create`) with ImgBB uploads or image URLs (up to 6 images), category, condition, price, location and description validation. New and edited listings go to admin moderation. The form shows free-plan usage and blocks submission with an upgrade link when the backend free listing limit is reached.
 - Free plan and Premium limit: approved sellers can publish up to **5 listings for free** (pending, approved or active listings count toward the limit). After 5 published listings, an active Premium subscription is required before posting another listing; this is enforced on the backend for listing creation, resubmission of sold/rejected/removed listings and admin approval, returning `403` with a clear upgrade message. Editing an existing published listing stays allowed.
-- Subscription (`/dashboard/seller/subscription`): shows free listing usage, Premium status/expiry, upgrade/extend button using Stripe Checkout and server verification. Lenden Seller Premium costs **BDT 500 for 30 days** by default (configurable with `PREMIUM_PRICE_BDT`); Premium extends `premiumUntil` by 30 days and unlocks unlimited listings while active.
+- Subscription (`/dashboard/seller/subscription`): shows free listing usage, Premium status/expiry, upgrade/extend button using Stripe Checkout and server verification. Bechedaw Seller Premium costs **BDT 500 for 30 days** by default (configurable with `PREMIUM_PRICE_BDT`); Premium extends `premiumUntil` by 30 days and unlocks unlimited listings while active.
 - Image uploads (listings, profile pictures, seller verification documents and category images) are sent as multipart form data to the authenticated Express route `POST /api/uploads/image`; the backend validates file size/MIME/magic bytes, uploads to ImgBB using `IMGBB_API_KEY` and returns the hosted URL, which the existing forms save to MongoDB. The key never reaches the browser.
 - My Listings (`/dashboard/seller/listings`) and edit (`/dashboard/seller/listings/[id]/edit`).
-- My Sales (`/dashboard/seller/sales`): search/filter orders, see full buyer details (name, email, mobile number and delivery address) along with product, amount and payment status, confirm paid pending orders, mark confirmed orders as shipped, mark shipped orders as delivered and view timeline.
+- My Sales (`/dashboard/seller/sales`): search/filter orders, see full buyer details (name, email, mobile number and delivery address) along with product, amount and payment status, confirm Cash on Delivery orders, mark confirmed orders as shipped, mark shipped orders as delivered and view timeline. Online-paid orders are confirmed automatically after verified payment.
 - Payment history (`/dashboard/seller/payments`), purchases (`/dashboard/seller/purchases`, `/dashboard/seller/purchases/[id]`), profile, subscription page.
 
 ### Admin Dashboard (`/dashboard/admin`)
@@ -93,13 +93,13 @@ Lenden.com gives a community a trusted place to trade new and pre-owned goods. S
   - Sellers are notified when their account is approved/rejected, suspended/reactivated or banned/unbanned.
 
 ### Payments, Orders and Reviews
-- Checkout (`/checkout/[orderId]`) offers two payment options: **Cash on Delivery (COD)** saves `paymentMethod: "cod"` with `paymentStatus: "unpaid"` and places the order without Stripe; **Online Payment** keeps the hosted Stripe Checkout flow. COD orders are paid in cash when marked delivered.
+- Checkout (`/checkout/[orderId]`) offers two payment options: **Cash on Delivery (COD)** saves `paymentMethod: "cod"` with `paymentStatus: "unpaid"` and places the order without Stripe; **Online Payment** keeps the hosted Stripe Checkout flow. COD orders are confirmed by the seller, paid in cash when marked delivered, and a single paid payment record (with unique `COD-...` transaction ID) is written to the ledger on delivery.
 - Order flow: `pending -> confirmed -> shipped -> delivered`, with `cancelled` and `refunded` as closed states.
 - Checkout requires a mobile number: "Buy Now" asks for a shipping address and a valid mobile number (7-15 digits), and the backend requires `shippingPhone` when creating or updating shipping details and before starting payment. The mobile number is shown to the buyer and seller with the delivery address.
 - Payment status tracked separately: `unpaid`, `paid`, `failed`, `refunded`.
 - Stripe Checkout amount is derived server-side from the order; the frontend success page is never trusted alone.
 - Stripe webhook (`/api/payments/webhook`) uses raw-body signature verification and works on a cold server start (DB middleware mounted on the route).
-- After verified payment, the order stays `pending` while payment status becomes `paid` (timeline: "Payment verified. Awaiting seller confirmation."). The seller then confirms the paid order (`pending -> confirmed`), marks it shipped (`confirmed -> shipped`) and can mark it delivered (`shipped -> delivered`); the buyer can also mark shipped orders delivered. Each transition is written to the order timeline; unauthorized or out-of-order transitions are rejected by the backend.
+- After verified online payment, payment status becomes `paid` and the order is automatically confirmed (`pending -> confirmed`) with timeline entries for the verified payment and automatic confirmation. The seller then marks it shipped (`confirmed -> shipped`) and can mark it delivered (`shipped -> delivered`); the buyer can also mark shipped orders delivered. Each transition is written to the order timeline; unauthorized or out-of-order transitions are rejected by the backend.
 - Verified transactions are stored in the `payments` collection; duplicate payments are prevented; cancelled, refunded or already-paid orders cannot be paid again; failed payments can be retried.
 - Refunds: admin refund updates the order/payment ledger and attempts a real Stripe refund when a payment intent exists (seeded demo payments fall back to a local refund with a clear note).
 - Reviews are allowed only by the buyer of a delivered order, once per order, with a 1-5 star rating and comment.
@@ -314,13 +314,24 @@ The admin account has full platform management access, the buyer account can bro
 
 ## Verification Performed
 - Final code quality checks: Express ESLint clean; client ESLint, TypeScript check and Next.js production build clean.
-- Local automated regression suites against the Express API and MongoDB: marketplace feature suite (72 checks), seller Premium subscription suite (159 checks), and Cash on Delivery / payment suite all passed. Each suite uses temporary records only, cleans them up, and verifies collection counts are restored.
+- Local automated regression suite (82 checks passed) against the local Next.js app, Express API, Better Auth and MongoDB Atlas `lenden`:
+  - Public search/filter/sort/pagination (including 2+ page pagination, price asc/desc, popular, category, price range, location and keyword filters), health and Bechedaw.com API branding.
+  - Buyer/seller/admin sessions, role checks, JWT-protected endpoints and RBAC denials (401/403).
+  - Registration validation (weak password and duplicate email rejected), seller-intent signup defaulting to role `seller`/`sellerStatus: "pending"` with safe defaults for protected fields, client-supplied `role`/`sellerStatus`/`isBanned`/`wishlist` escalation attempts ignored or rejected, and `/update-user` blocking protected fields while allowing normal profile updates.
+  - Pending-seller application submission, blocking of seller APIs/stats before approval, admin approval updating role/status with an in-app notification, and seller API access after approval.
+  - Cash on Delivery full order lifecycle (`pending -> confirmed -> shipped -> delivered`): seller confirmation marks listing sold, buyer delivery sets `paymentStatus: "paid"`, and exactly one paid ledger record with a unique `COD-...` transaction ID is created.
+  - Server-verified Stripe fulfillment helper: converts a pending attempt to one paid record, auto-confirms the order (`paid` + `confirmed`), adds paid/confirmed timeline entries, marks the listing sold, notifies the buyer, is idempotent on repeat, rejects duplicate paid inserts via the partial unique index, and skips cancelled orders.
+  - Suspended-seller hiding across public search, listing details (404), featured listings, public/seller reviews, wishlist toggle/output, category listing counts, public stats and AI context.
+  - Role-protected dashboard routing redirects (unauthenticated -> `/login`, wrong role -> `/unauthorized`), custom 404 and Bechedaw branding.
+  - AI context contains safe live listing fields only (no seller email/phone), unauthenticated chat proxy returns 401, and authenticated chat through both the Next.js proxy and JWT-protected Express endpoint returns live Gemini replies.
+  - All temporary users, listings, orders, payments, applications, notifications and sessions were deleted afterward; database post-checks confirmed zero duplicate paid payments/transaction IDs, zero temporary records and the expected role counts.
+- Earlier local regression suites (marketplace features, seller Premium subscription and COD/payment suites) also passed using temporary records with cleanup.
 - Local browser UI checks: required/format login validation, wrong-password alert and loading state, successful login and session persistence after reload, protected route redirects, buyer/seller/admin dashboards, responsive navbar breakpoints, failed-payment retry UX, receipt download for paid orders, and live assistant loading/error/reply states with no browser console errors.
 - Local Stripe verification with test keys: cancelled/refunded/paid orders cannot start a new payment, hosted Checkout Session creation, failed online payment retry, session-specific verify status, duplicate-payment prevention, and signed webhook raw-body verification.
-- ImgBB upload tested end-to-end: unauthenticated request rejected (401), valid image uploaded through the JWT-protected Express route and URL returned, fake image content and unsupported MIME types rejected (400).
+- ImgBB upload route validation verified: unauthenticated request rejected (401), fake image content and unsupported MIME types rejected (400). Live ImgBB uploads from the current environment return upstream HTTP 400 code 103 ("You have been forbidden to use this website."), which requires resolving the ImgBB API key/IP restriction externally; image URL entry remains available as a fallback in listing forms.
 - Production build behavior verified: production login renders Google OAuth plus email/password without the development-only test-account panel or seeded credentials in HTML/static assets; development mode shows the labeled test-account panel.
 - Production HTTP verification suite: 101 checks passed against https://lenden-client.vercel.app and https://lenden-server-opal.vercel.app, covering public routes and custom 404, listing/category detail refresh safety, unauthenticated private-route redirects, CORS and preflight for the client origin, search/filter/sort/pagination, all three role logins with Better Auth cookies and JWT minting, private dashboard routes with session persistence and wrong-role `/unauthorized` redirects, JWT-protected API access and 401/403 RBAC denials, buyer/seller/admin aggregation stats, buyer/seller/admin feature APIs, public AI context safety, live Express and Next-proxied Gemini chat replies, Google OAuth production start URL creation, and signed Stripe webhook acceptance with invalid signature rejection.
-- Production end-to-end Stripe test-mode checkout completed in a browser: buyer logged in on the live site, opened a temporary approved listing, paid via hosted Stripe Checkout using test card `4242 4242 4242 4242`, landed on the verified payment success page, and the server-side state showed order `pending` with `paymentStatus: paid`, listing `sold`, a paid payment record and a buyer payment notification. The seller then confirmed and shipped the order, and the buyer confirmed delivery; notifications and seller/buyer stats were verified. Temporary listing, order, payment, notification and review records were removed afterward and database collection counts were restored.
+- Production end-to-end Stripe test-mode checkout completed in a browser: buyer logged in on the live site, opened a temporary approved listing, paid via hosted Stripe Checkout using test card `4242 4242 4242 4242`, landed on the verified payment success page, and the server-side state showed order `confirmed` with `paymentStatus: paid`, listing `sold`, a paid payment record and a buyer payment notification. The seller then shipped the order, and the buyer confirmed delivery; notifications and seller/buyer stats were verified. Temporary listing, order, payment, notification and review records were removed afterward and database collection counts were restored.
 - Production assistant verified in a browser: authenticated buyer opened the chat widget, submitted a Bangla request for headphones under BDT 30,000 in Dhaka, saw the loading indicator, and received a live Gemini reply recommending the real Sony WH-1000XM5 listing with its price, condition, location and live listing URL (no invented listings).
 - Production webhook verified with a uniquely signed test event: valid signature returned HTTP 200 and invalid signature returned HTTP 400. The live Stripe test-mode webhook endpoint is configured for checkout completion, async payment and expiry events.
 - Local Google OAuth verification: Better Auth returns a Google authorization URL whose `redirect_uri` is `http://localhost:3000/api/auth/callback/google`; Google redirects it to its sign-in screen (callback URI accepted). A cancelled/error callback and a fake-code callback both redirect to `/login?error=oauth` and create no session. Full Google login requires an interactive Google account and was not automated.
@@ -332,4 +343,4 @@ The admin account has full platform management access, the buyer account can bro
 - The deployed Stripe integration uses Stripe test mode keys so evaluators can complete test payments without real charges; use live keys and a live webhook endpoint for real money.
 - Google login is enabled only when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are configured; the local OAuth callback URI is registered in Google Cloud Console, while the production callback URI requires manual registration as noted above. Full OAuth login still requires a human Google account to grant consent.
 - ImgBB uploads and Gemini replies require valid `IMGBB_API_KEY` and `GEMINI_API_KEY` values; these are configured server-side in local `.env` files and Vercel production environment variables, never in the browser bundle.
-- Stripe webhook processing and payment verification both update the order/payment ledger idempotently; the order intentionally remains `pending` after payment until the seller confirms it so the seller controls fulfilment.
+- Stripe webhook processing and payment verification both update the order/payment ledger idempotently; a verified online payment automatically sets the order to `paid` and `confirmed` so the seller can immediately prepare and ship it.
