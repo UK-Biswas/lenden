@@ -144,7 +144,7 @@ export default function BuyerPaymentsView() {
                         <p className="mt-0.5 font-mono text-[10px] text-muted">{orderId}</p>
                       </td>
                       <td className="px-5 py-3.5 text-xs text-muted">
-                        {payment.seller?.businessName || payment.seller?.name || "Lenden Seller"}
+                        {payment.seller?.businessName || payment.seller?.name || "Bechedaw Seller"}
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-primary">
                         {formatBDT(payment.amount)}

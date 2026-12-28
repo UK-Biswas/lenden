@@ -4,7 +4,7 @@ import { PaymentCancel } from "@/components/payments/payment-result";
 
 export const metadata: Metadata = {
   title: "Payment Cancelled",
-  description: "Your Lenden.com checkout was cancelled.",
+  description: "Your Bechedaw.com checkout was cancelled.",
 };
 
 export default function PaymentCancelPage() {

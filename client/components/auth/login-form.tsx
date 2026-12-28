@@ -95,7 +95,7 @@ export default function LoginForm({ testAccounts = [] }: { testAccounts?: TestAc
       }
       setPassword("");
       clearAuthToken();
-      toast.success("Welcome back to Lenden!");
+      toast.success("Welcome back to Bechedaw!");
       router.push(safeRedirect || "/");
       router.refresh();
     } catch (err) {
@@ -118,7 +118,7 @@ export default function LoginForm({ testAccounts = [] }: { testAccounts?: TestAc
               <ShieldCheck className="size-3.5" /> Secure account access
             </span>
             <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight">
-              Welcome back to <span className="text-accent">Lenden.com</span>
+              Welcome back to <span className="text-accent">Bechedaw.com</span>
             </h1>
             <p className="mt-3 text-sm leading-6 text-white/65">
               Sign in to manage your purchase requests, track orders, save wishlist items and run
@@ -148,7 +148,7 @@ export default function LoginForm({ testAccounts = [] }: { testAccounts?: TestAc
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">Login</p>
           <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-primary">Sign in to your account</h2>
           <p className="mt-2 text-sm text-muted">
-            New to Lenden?{" "}
+            New to Bechedaw?{" "}
             <Link
               href={safeRedirect ? `/register?redirect=${encodeURIComponent(safeRedirect)}` : "/register"}
               className="font-semibold text-secondary hover:underline"

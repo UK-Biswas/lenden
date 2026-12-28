@@ -179,7 +179,7 @@ export default function BecomeSellerForm() {
     <div className="container-page py-10 sm:py-14">
       <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_1.05fr] lg:items-start">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">Sell on Lenden</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">Sell on Bechedaw</p>
           <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-primary sm:text-4xl">
             Become a verified seller
           </h1>
@@ -239,7 +239,7 @@ export default function BecomeSellerForm() {
                 Sign in to apply
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted">
-                You need a Lenden account to submit a seller application and track its review status.
+                You need a Bechedaw account to submit a seller application and track its review status.
                 New sellers can also choose the Seller tab during registration.
               </p>
               <div className="mt-6 flex flex-col gap-2 sm:flex-row">

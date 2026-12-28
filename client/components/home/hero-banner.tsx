@@ -45,7 +45,7 @@ export default function HeroBanner({
     spotlight && typeof spotlight.categoryId === "object" && spotlight.categoryId
       ? spotlight.categoryId.name
       : spotlight?.category?.name;
-  const sellerName = spotlight?.seller?.businessName || spotlight?.seller?.name || "Lenden verified seller";
+  const sellerName = spotlight?.seller?.businessName || spotlight?.seller?.name || "Bechedaw verified seller";
 
   return (
     <section className="relative overflow-hidden bg-primary text-white">
@@ -81,7 +81,7 @@ export default function HeroBanner({
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-white/70 sm:text-lg">
             Discover quality pre-owned goods from verified local sellers, pay securely with Stripe,
-            and review every delivered purchase on Lenden.com.
+            and review every delivered purchase on Bechedaw.com.
           </p>
 
           <form
@@ -185,7 +185,7 @@ export default function HeroBanner({
                     />
                   ) : (
                     <div className="grid size-full place-items-center bg-gradient-to-br from-surface-2 to-accent/30 text-sm text-muted">
-                      Lenden listing
+                      Bechedaw listing
                     </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-primary/55 via-transparent to-black/5" />

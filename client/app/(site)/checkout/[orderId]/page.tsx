@@ -6,7 +6,7 @@ import CheckoutView from "@/components/payments/checkout-view";
 
 export const metadata: Metadata = {
   title: "Checkout",
-  description: "Complete your secure Stripe payment on Lenden.com.",
+  description: "Complete your secure Stripe payment on Bechedaw.com.",
 };
 
 export const dynamic = "force-dynamic";

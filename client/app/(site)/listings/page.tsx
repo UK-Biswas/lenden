@@ -5,7 +5,7 @@ import { ListingGridSkeleton } from "@/components/listing-card";
 
 export const metadata: Metadata = {
   title: "Browse Listings",
-  description: "Search and filter verified pre-owned listings on Lenden.com.",
+  description: "Search and filter verified pre-owned listings on Bechedaw.com.",
 };
 
 export const dynamic = "force-dynamic";

@@ -98,7 +98,7 @@ export default function BuyerReviewsView() {
                   <p className="mt-0.5 text-xs text-muted">
                     Seller:{" "}
                     <span className="font-medium text-foreground">
-                      {review.seller?.businessName || review.seller?.name || "Lenden Seller"}
+                      {review.seller?.businessName || review.seller?.name || "Bechedaw Seller"}
                     </span>
                   </p>
                 </div>

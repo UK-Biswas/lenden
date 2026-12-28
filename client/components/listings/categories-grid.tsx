@@ -39,7 +39,7 @@ export default function CategoriesGrid() {
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">Explore</p>
         <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-primary">All Categories</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
-          Browse every active category on Lenden.com and jump straight into the listings you care about.
+          Browse every active category on Bechedaw.com and jump straight into the listings you care about.
         </p>
       </div>
 

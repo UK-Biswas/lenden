@@ -3,7 +3,7 @@ import ListingDetail from "@/components/listings/listing-detail";
 
 export const metadata: Metadata = {
   title: "Listing Details",
-  description: "View item details, seller information and buyer reviews on Lenden.com.",
+  description: "View item details, seller information and buyer reviews on Bechedaw.com.",
 };
 
 export const dynamic = "force-dynamic";

@@ -161,7 +161,7 @@ export default function SellerSubscriptionView() {
     .filter((payment) => payment.status === "paid")
     .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
   const premiumActive = Boolean(subscription?.premiumActive);
-  const planName = subscription?.planName || "Lenden Seller Premium";
+  const planName = subscription?.planName || "Bechedaw Seller Premium";
   const planActive = subscription?.planActive !== false;
   const price = subscription?.priceBdt ?? 500;
   const durationDays = subscription?.durationDays ?? 30;
@@ -211,7 +211,7 @@ export default function SellerSubscriptionView() {
             Subscription
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted">
-            Track your listing allowance and upgrade to Lenden Seller Premium for unlimited listings.
+            Track your listing allowance and upgrade to Bechedaw Seller Premium for unlimited listings.
           </p>
         </div>
         <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)} disabled={loading}>

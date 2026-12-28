@@ -299,7 +299,7 @@ export default function AdminSubscriptionsView() {
                     value={planName}
                     onChange={(event) => setPlanName(event.target.value)}
                     maxLength={80}
-                    placeholder="Lenden Seller Premium"
+                    placeholder="Bechedaw Seller Premium"
                   />
                 </div>
                 <div>

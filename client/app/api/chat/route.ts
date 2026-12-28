@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session?.user) {
       return NextResponse.json(
-        { error: "Please log in to use the Lenden assistant." },
+        { error: "Please log in to use the Bechedaw assistant." },
         { status: 401 }
       );
     }

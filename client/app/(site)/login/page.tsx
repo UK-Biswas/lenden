@@ -4,7 +4,7 @@ import LoginForm, { type TestAccount } from "@/components/auth/login-form";
 
 export const metadata: Metadata = {
   title: "Login",
-  description: "Sign in to your Lenden.com account.",
+  description: "Sign in to your Bechedaw.com account.",
 };
 
 // Development-only seeded DEMO test accounts. Never sent to production clients.

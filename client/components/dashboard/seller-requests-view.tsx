@@ -300,7 +300,7 @@ export default function SellerRequestsView({
                           <UserIcon className="mt-0.5 size-3.5 shrink-0" />
                           <span>
                             <span className="font-medium text-foreground">Name:</span>{" "}
-                            {order.buyer?.name || "Lenden buyer"}
+                            {order.buyer?.name || "Bechedaw buyer"}
                           </span>
                         </p>
                         <p className="flex items-start gap-1.5 text-muted">
@@ -435,7 +435,7 @@ export default function SellerRequestsView({
               <div className="mt-3 space-y-1 text-xs text-muted">
                 <p>
                   <span className="font-semibold text-foreground">Buyer:</span>{" "}
-                  {detailOrder.buyer?.name || "Lenden buyer"}
+                  {detailOrder.buyer?.name || "Bechedaw buyer"}
                   {detailOrder.buyer?.email ? ` · ${detailOrder.buyer.email}` : ""}
                 </p>
                 <p>

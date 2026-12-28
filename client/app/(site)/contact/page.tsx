@@ -3,7 +3,7 @@ import ContactForm from "@/components/contact-form";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Get in touch with Lenden.com support for help with buying, selling or payments.",
+  description: "Get in touch with Bechedaw.com support for help with buying, selling or payments.",
 };
 
 export default function ContactPage() {
@@ -15,7 +15,7 @@ export default function ContactPage() {
           We are here to help
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted">
-          Have a question about an order, a listing or your seller account? Reach out to the Lenden
+          Have a question about an order, a listing or your seller account? Reach out to the Bechedaw
           support team.
         </p>
       </div>

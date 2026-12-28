@@ -380,7 +380,7 @@ export default function BuyerOrdersView({
                         <p className="mt-1 text-xs text-muted">
                           Seller:{" "}
                           <span className="font-semibold text-foreground">
-                            {order.seller?.businessName || order.seller?.name || "Lenden Seller"}
+                            {order.seller?.businessName || order.seller?.name || "Bechedaw Seller"}
                           </span>
                         </p>
                       </div>
@@ -439,13 +439,13 @@ export default function BuyerOrdersView({
                       )}
                       {order.status === "pending" && order.paymentStatus === "paid" && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
-                          Payment verified. Waiting for the seller to confirm your order.
+                          Payment verified. The seller is preparing your order for shipment.
                         </p>
                       )}
 
                       {order.status === "confirmed" && (
                         <p className="mt-1.5 text-sm leading-5 text-muted">
-                          Seller confirmed your order. They will ship your item shortly.
+                          Your order is confirmed. The seller will ship your item shortly.
                         </p>
                       )}
                       {order.status === "shipped" && (

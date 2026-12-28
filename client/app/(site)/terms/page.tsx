@@ -6,29 +6,29 @@ import { Card } from "@/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
-  description: "Terms and conditions for using Lenden.com.",
+  description: "Terms and conditions for using Bechedaw.com.",
 };
 
 const SECTIONS = [
   {
     title: "1. Acceptance of terms",
-    body: "By creating an account or using Lenden.com, you agree to these Terms & Conditions. You must provide accurate information and keep your login credentials secure.",
+    body: "By creating an account or using Bechedaw.com, you agree to these Terms & Conditions. You must provide accurate information and keep your login credentials secure.",
   },
   {
     title: "2. Accounts and roles",
-    body: "Lenden.com offers buyer, seller and administrator roles. Seller accounts and seller applications require approval by an administrator before products can be listed. Administrator accounts are created internally and cannot be registered publicly. Attempting to register as an admin will not grant admin access.",
+    body: "Bechedaw.com offers buyer, seller and administrator roles. Seller accounts and seller applications require approval by an administrator before products can be listed. Administrator accounts are created internally and cannot be registered publicly. Attempting to register as an admin will not grant admin access.",
   },
   {
     title: "3. Listings and moderation",
-    body: "Approved sellers may submit listings with accurate titles, descriptions, prices, conditions, locations and images. Every new or edited listing is reviewed by an administrator before appearing publicly. Lenden may reject or remove listings that are misleading, prohibited or otherwise unsuitable.",
+    body: "Approved sellers may submit listings with accurate titles, descriptions, prices, conditions, locations and images. Every new or edited listing is reviewed by an administrator before appearing publicly. Bechedaw may reject or remove listings that are misleading, prohibited or otherwise unsuitable.",
   },
   {
     title: "4. Orders and payments",
-    body: "Placing a purchase request creates an order that remains pending until payment is completed through Stripe. Payment amounts are calculated by the server from the order record. An order is only confirmed after the backend verifies payment with Stripe. Pending unpaid orders can be cancelled by the buyer. Paid orders can only be cancelled or refunded with administrator assistance.",
+    body: "Placing a purchase request creates an order that remains pending until payment is completed online or Cash on Delivery is confirmed by the seller. Payment amounts are calculated by the server from the order record. Online orders are confirmed automatically only after the backend verifies payment with Stripe; Cash on Delivery orders are confirmed by the seller and their payment is recorded when delivered. Pending unpaid orders can be cancelled by the buyer. Paid orders can only be cancelled or refunded with administrator assistance.",
   },
   {
     title: "5. Shipping and delivery",
-    body: "Sellers are responsible for packing and shipping paid orders. Buyers provide a complete shipping address. The buyer or seller may mark a shipped order as delivered when it has been received. Orders with paid status cannot be shipped until payment is confirmed.",
+    body: "Sellers are responsible for packing and shipping confirmed orders. Buyers provide a complete shipping address and mobile number. The buyer or seller may mark a shipped order as delivered when it has been received. Online orders cannot be shipped until payment is confirmed; Cash on Delivery orders are confirmed by the seller before shipping and paid on delivery.",
   },
   {
     title: "6. Reviews",
@@ -36,11 +36,11 @@ const SECTIONS = [
   },
   {
     title: "7. Prohibited activity",
-    body: "You may not use Lenden.com to sell illegal or stolen items, abuse the platform, attempt to bypass listing moderation, manipulate payments or interfere with the security of the service. Accounts that violate these terms may be banned.",
+    body: "You may not use Bechedaw.com to sell illegal or stolen items, abuse the platform, attempt to bypass listing moderation, manipulate payments or interfere with the security of the service. Accounts that violate these terms may be banned.",
   },
   {
     title: "8. Image uploads and content",
-    body: "Images uploaded to Lenden.com are validated for type and size and hosted using ImgBB. By uploading content, you confirm you have the right to use it and grant Lenden permission to display it on the marketplace.",
+    body: "Images uploaded to Bechedaw.com are validated for type and size and hosted using ImgBB. By uploading content, you confirm you have the right to use it and grant Bechedaw permission to display it on the marketplace.",
   },
   {
     title: "9. Contact",
@@ -60,7 +60,7 @@ export default function TermsPage() {
           Terms &amp; Conditions
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted">
-          Last updated: December 2026. These terms describe how Lenden.com works and what you can
+          Last updated: December 2026. These terms describe how Bechedaw.com works and what you can
           expect from our community marketplace.
         </p>
 
@@ -78,7 +78,7 @@ export default function TermsPage() {
             <Button variant="secondary">Contact Support</Button>
           </Link>
           <Link href="/about">
-            <Button variant="outline">About Lenden</Button>
+            <Button variant="outline">About Bechedaw</Button>
           </Link>
         </div>
       </div>

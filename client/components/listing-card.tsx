@@ -18,7 +18,7 @@ export function ListingCard({
     typeof listing.categoryId === "object" && listing.categoryId
       ? listing.categoryId.name
       : listing.category?.name;
-  const sellerName = listing.seller?.businessName || listing.seller?.name || "Lenden Seller";
+  const sellerName = listing.seller?.businessName || listing.seller?.name || "Bechedaw Seller";
   const image = listing.images?.[0];
   const isSold = listing.status === "sold";
 

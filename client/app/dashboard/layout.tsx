@@ -21,7 +21,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   if (raw.isBanned) return <BannedNotice name={raw.name} />;
 
   const user: DashboardUser = {
-    name: raw.name || "Lenden user",
+    name: raw.name || "Bechedaw user",
     email: raw.email,
     role: raw.role || "user",
     sellerStatus: raw.sellerStatus ?? null,

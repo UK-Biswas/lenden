@@ -4,7 +4,7 @@ import { PaymentSuccess } from "@/components/payments/payment-result";
 
 export const metadata: Metadata = {
   title: "Payment Success",
-  description: "Your Lenden.com Stripe payment verification status.",
+  description: "Your Bechedaw.com Stripe payment verification status.",
 };
 
 export default function PaymentSuccessPage() {

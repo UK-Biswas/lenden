@@ -60,7 +60,7 @@ export default function ContactForm() {
           </span>
           <h2 className="mt-3 text-base font-semibold text-primary">Our location</h2>
           <p className="mt-1 text-sm text-muted">
-            Lenden.com is operated remotely from Dhaka, Bangladesh, serving buyers and sellers across
+            Bechedaw.com is operated remotely from Dhaka, Bangladesh, serving buyers and sellers across
             the country.
           </p>
         </Card>

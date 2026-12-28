@@ -153,7 +153,7 @@ export default function AdminOverview() {
             Platform overview
           </h1>
           <p className="mt-1.5 text-sm text-muted">
-            Monitor accounts, seller approvals, listings, orders and payment activity on Lenden.com.
+            Monitor accounts, seller approvals, listings, orders and payment activity on Bechedaw.com.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

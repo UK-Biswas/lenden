@@ -4,7 +4,7 @@ import RegisterForm from "@/components/auth/register-form";
 
 export const metadata: Metadata = {
   title: "Register",
-  description: "Create a buyer or seller account on Lenden.com.",
+  description: "Create a buyer or seller account on Bechedaw.com.",
 };
 
 export default function RegisterPage() {

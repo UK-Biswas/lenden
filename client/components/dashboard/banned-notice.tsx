@@ -24,7 +24,7 @@ export default function BannedNotice({ name }: { name?: string }) {
         </div>
         <h1 className="mt-5 text-2xl font-bold tracking-tight text-primary">Account suspended</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
-          {name ? `${name}, your` : "Your"} Lenden account has been banned by an administrator.
+          {name ? `${name}, your` : "Your"} Bechedaw account has been banned by an administrator.
           Dashboard access and marketplace actions are disabled. Contact support@lenden.com if you
           believe this was a mistake.
         </p>

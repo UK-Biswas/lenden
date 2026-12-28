@@ -131,7 +131,7 @@ export default function BuyerOverview() {
             Welcome back, {firstName}
           </h1>
           <p className="mt-1.5 text-sm text-muted">
-            Here is a snapshot of your purchases, spending and saved items on Lenden.com.
+            Here is a snapshot of your purchases, spending and saved items on Bechedaw.com.
           </p>
         </div>
         <Button variant="outline" onClick={() => setRefreshKey((k) => k + 1)}>

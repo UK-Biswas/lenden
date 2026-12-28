@@ -281,7 +281,7 @@ export default function SellerListingsView({ mode }: { mode: Mode }) {
   const description =
     mode === "manage"
       ? "Edit, resubmit or remove your listings. Edited listings return to pending admin review."
-      : "All products you have submitted to Lenden, with their live moderation and sales status.";
+      : "All products you have submitted to Bechedaw, with their live moderation and sales status.";
 
   if (loading) {
     return (

@@ -7,7 +7,7 @@ import { serverFetch } from "@/lib/server-api";
 
 export const metadata: Metadata = {
   title: "About Us",
-  description: "Learn about Lenden.com, our mission and how we keep the community marketplace safe.",
+  description: "Learn about Bechedaw.com, our mission and how we keep the community marketplace safe.",
 };
 
 export const dynamic = "force-dynamic";
@@ -45,7 +45,7 @@ export default async function AboutPage() {
     {
       icon: <HeartHandshake className="size-5" />,
       title: "Community first",
-      text: "Lenden is built for local buying and selling. We help people give quality pre-owned goods a second life while earning from items they no longer use.",
+      text: "Bechedaw is built for local buying and selling. We help people give quality pre-owned goods a second life while earning from items they no longer use.",
     },
     {
       icon: <Sparkles className="size-5" />,
@@ -78,12 +78,12 @@ export default async function AboutPage() {
         <div className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-secondary/35 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-1/4 size-72 rounded-full bg-accent/20 blur-3xl" />
         <div className="container-page relative max-w-3xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">About Lenden.com</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">About Bechedaw.com</p>
           <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
             A trusted community marketplace to buy smart and sell better
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/65 sm:text-base">
-            Lenden.com connects local buyers with verified sellers in a moderated environment where
+            Bechedaw.com connects local buyers with verified sellers in a moderated environment where
             every listing is reviewed, every payment is protected and every review comes from a real
             delivered purchase.
           </p>
@@ -118,7 +118,7 @@ export default async function AboutPage() {
             </h2>
             <p className="mt-4 text-sm leading-7 text-muted">
               Traditional classifieds are full of uncertainty: unverified sellers, misleading listings
-              and payments with no recourse. Lenden.com was created to fix that experience for local
+              and payments with no recourse. Bechedaw.com was created to fix that experience for local
               communities.
             </p>
             <p className="mt-3 text-sm leading-7 text-muted">
@@ -154,7 +154,7 @@ export default async function AboutPage() {
       <section className="bg-surface/70 py-16 sm:py-20">
         <div className="container-page">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">How Lenden works</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">How Bechedaw works</p>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
               Simple for buyers. Powerful for sellers.
             </h2>
@@ -199,7 +199,7 @@ export default async function AboutPage() {
                   size="lg"
                   className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                 >
-                  Join Lenden
+                  Join Bechedaw
                 </Button>
               </Link>
             </div>

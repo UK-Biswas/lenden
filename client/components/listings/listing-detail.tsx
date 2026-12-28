@@ -286,7 +286,7 @@ export default function ListingDetail({ id }: { id: string }) {
   }
 
   const seller = listing.seller;
-  const sellerName = seller?.businessName || seller?.name || "Lenden Seller";
+  const sellerName = seller?.businessName || seller?.name || "Bechedaw Seller";
   const sellerInitials = sellerName
     .split(" ")
     .map((part) => part[0])
@@ -397,7 +397,7 @@ export default function ListingDetail({ id }: { id: string }) {
                   <div key={review._id} className="rounded-xl border border-border bg-surface/60 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-sm font-semibold text-primary">
-                        {review.reviewer?.name || "Lenden buyer"}
+                        {review.reviewer?.name || "Bechedaw buyer"}
                       </p>
                       <Stars rating={review.rating} size={12} />
                     </div>
@@ -489,7 +489,7 @@ export default function ListingDetail({ id }: { id: string }) {
             )}
             <div className="mt-4 flex items-center gap-2 border-t border-border pt-4 text-xs text-muted">
               <Store className="size-4 text-secondary" />
-              Approved Lenden seller
+              Approved Bechedaw seller
             </div>
           </Card>
         </aside>

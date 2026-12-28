@@ -14,7 +14,7 @@ export default function NewsletterForm() {
       return;
     }
     setDone(true);
-    toast.success("You are on the Lenden newsletter list!");
+    toast.success("You are on the Bechedaw newsletter list!");
     setEmail("");
   }
 

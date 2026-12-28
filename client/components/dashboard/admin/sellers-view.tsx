@@ -560,7 +560,7 @@ export default function AdminSellersView() {
         description={
           pending
             ? pending.status === "approved"
-              ? `${pending.name} will be granted approved seller access and can publish listings on Lenden.com.`
+              ? `${pending.name} will be granted approved seller access and can publish listings on Bechedaw.com.`
               : `${pending.name} will not receive seller access. If they are a pending seller account, their role will be returned to buyer.`
             : ""
         }

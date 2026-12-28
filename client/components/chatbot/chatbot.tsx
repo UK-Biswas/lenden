@@ -12,7 +12,7 @@ interface ChatMessage {
 const GREETING: ChatMessage = {
   role: "assistant",
   content:
-    "Hi! I'm the Lenden assistant. Ask me about buying, selling, orders, payments or how Lenden.com works.",
+    "Hi! I'm the Bechedaw assistant. Ask me about buying, selling, orders, payments or how Bechedaw.com works.",
 };
 
 const SUGGESTIONS = [
@@ -122,7 +122,7 @@ export default function Chatbot() {
           id="lenden-assistant-chat"
           role="dialog"
           aria-modal="false"
-          aria-label="Lenden assistant chat"
+          aria-label="Bechedaw assistant chat"
           aria-busy={isLoading}
           onKeyDown={handlePanelKeyDown}
           className="fixed bottom-20 right-3 z-[70] flex h-[min(540px,72vh)] w-[min(380px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl border border-border bg-white shadow-[0_24px_70px_rgba(23,21,47,0.24)] sm:right-5"
@@ -134,7 +134,7 @@ export default function Chatbot() {
                 <Bot className="size-5" />
               </span>
               <div>
-                <h3 className="text-sm font-semibold leading-tight">Lenden Assistant</h3>
+                <h3 className="text-sm font-semibold leading-tight">Bechedaw Assistant</h3>
                 <p className="mt-0.5 flex items-center gap-1 text-[11px] text-white/65">
                   <Sparkles className="size-3 text-accent" /> Website help &amp; marketplace info
                 </p>
@@ -224,7 +224,7 @@ export default function Chatbot() {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about Lenden.com..."
+              placeholder="Ask about Bechedaw.com..."
               maxLength={2000}
               aria-label="Chat message"
               enterKeyHint="send"

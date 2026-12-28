@@ -44,7 +44,7 @@ const EMPTY_STATS: HomeStats = {
 
 const FAQS = [
   {
-    question: "How does Lenden keep listings trustworthy?",
+    question: "How does Bechedaw keep listings trustworthy?",
     answer:
       "Every new or edited listing is reviewed by an administrator before it appears publicly. Sellers also need an approved seller account before they can publish products.",
   },
@@ -71,7 +71,7 @@ const FAQS = [
 ];
 
 function reviewerInitials(name?: string) {
-  return (name || "Lenden Buyer")
+  return (name || "Bechedaw Buyer")
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)
@@ -240,7 +240,7 @@ export default async function HomePage() {
               className="mt-8"
               icon={<PackageCheck className="size-6" />}
               title="No featured listings yet"
-              description="Be the first seller on Lenden.com. Submit your product for admin review and start reaching local buyers."
+              description="Be the first seller on Bechedaw.com. Submit your product for admin review and start reaching local buyers."
               action={
                 <Link href="/become-seller">
                   <Button variant="secondary">Become a Seller</Button>
@@ -257,7 +257,7 @@ export default async function HomePage() {
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-secondary">Just landed</p>
               <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-                Fresh on Lenden
+                Fresh on Bechedaw
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
                 The latest approved products from our seller community, updated as new items go live.
@@ -285,10 +285,10 @@ export default async function HomePage() {
               4 simple steps
             </p>
             <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-              How Lenden.com Works
+              How Bechedaw.com Works
             </h2>
             <p className="mt-3 text-sm leading-6 text-muted">
-              From discovery to delivery, Lenden keeps every step transparent for buyers, sellers and admins.
+              From discovery to delivery, Bechedaw keeps every step transparent for buyers, sellers and admins.
             </p>
           </div>
 
@@ -342,7 +342,7 @@ export default async function HomePage() {
         <div className="pointer-events-none absolute -right-24 bottom-0 size-96 rounded-full bg-accent/20 blur-3xl" />
         <div className="container-page relative grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Why Lenden</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Why Bechedaw</p>
             <h2 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
               Built for trust, not risky classifieds
             </h2>
@@ -396,7 +396,7 @@ export default async function HomePage() {
               {
                 icon: <Bot className="size-5" />,
                 title: "AI Shopping Assistant",
-                text: "Ask our Gemini-powered assistant to find real listings, compare conditions and understand how Lenden works.",
+                text: "Ask our Gemini-powered assistant to find real listings, compare conditions and understand how Bechedaw works.",
               },
             ].map((item) => (
               <div
@@ -474,7 +474,7 @@ export default async function HomePage() {
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-primary">
-                        {review.reviewer?.name || "Lenden buyer"}
+                        {review.reviewer?.name || "Bechedaw buyer"}
                       </p>
                       <p className="mt-0.5 truncate text-[11px] text-muted">
                         {review.listingTitle || review.seller?.businessName || "Verified purchase"}

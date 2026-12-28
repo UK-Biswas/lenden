@@ -133,7 +133,7 @@ function navGroupsFor(role: DashboardUser["role"]): NavGroup[] {
       ],
     },
     {
-      title: "Grow with Lenden",
+      title: "Grow with Bechedaw",
       items: [{ href: "/dashboard/user/become-seller", label: "Become a Seller", icon: <Tags className="size-4" /> }],
     },
   ];
@@ -307,10 +307,10 @@ export default function DashboardShell({
               </p>
               <p className="truncate text-sm font-semibold text-primary">
                 {user.role === "admin"
-                  ? "Lenden administration"
+                  ? "Bechedaw administration"
                   : user.role === "seller"
                     ? "Seller workspace"
-                    : "Your Lenden activity"}
+                    : "Your Bechedaw activity"}
               </p>
             </div>
             <div className="ml-auto flex items-center gap-2">
