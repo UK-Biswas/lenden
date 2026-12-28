@@ -13,10 +13,15 @@ import {
   adminListOrders,
 } from "./model.js";
 import { listingCollection } from "../listing/model.js";
-import { getPendingPayment, getPaymentByOrder, expirePendingPayment } from "../payment/model.js";
+import {
+  getPendingPayment,
+  getPaymentByOrder,
+  expirePendingPayment,
+  recordCodPayment,
+} from "../payment/model.js";
 import { getDB } from "../../config/db.js";
 import { getStripe } from "../../utils/stripe.js";
-import { notify } from "../notification/service.js";
+import { buyerOrderLink, notify } from "../notification/service.js";
 import { httpError, isValidId, cleanString } from "../../utils/helpers.js";
 
 function validateAddress(value) {
@@ -289,7 +294,9 @@ export async function updateOrderStatus(req, res) {
     if (!isSeller && !isAdmin) throw httpError(403, "Only the seller can confirm an order");
     if (!paymentSettled) throw httpError(400, "Order must be paid or Cash on Delivery before it can be confirmed");
     allowedFrom = ["pending"];
-    note = "Seller confirmed the order";
+    note = isCod
+      ? "Seller confirmed the Cash on Delivery order; payment will be collected on delivery"
+      : "Seller confirmed the order";
   } else if (target === "shipped") {
     if (!isSeller && !isAdmin) throw httpError(403, "Only the seller can mark an order as shipped");
     if (!paymentSettled) throw httpError(400, "Order must be paid or Cash on Delivery before shipping");
@@ -312,13 +319,25 @@ export async function updateOrderStatus(req, res) {
 
   const updated = await transitionOrder(id, allowedFrom, target, note, extraFields);
   if (!updated) throw httpError(400, `Cannot change order from ${order.status} to ${target}`);
+  if (isCod && (target === "confirmed" || target === "delivered")) {
+    // A confirmed COD order reserves the item, and a delivered COD order is
+    // paid in full. Both must leave the listing unavailable to other buyers.
+    await listingCollection().updateOne(
+      { _id: order.listingId, status: { $in: ["approved", "active"] } },
+      { $set: { status: "sold", updatedAt: new Date() } }
+    );
+  }
+  if (isCod && target === "delivered") {
+    await recordCodPayment(order._id, order.amount);
+  }
   const title = order.snapshot?.title || "your order";
+  const buyerLink = await buyerOrderLink(order.buyerId, id);
   if (target === "confirmed") {
     await notify(order.buyerId, {
       type: "order_confirmed",
       title: "Order confirmed",
       message: `The seller confirmed your order for "${title}". They will prepare it for shipping.`,
-      link: `/dashboard/user/orders/${id}`,
+      link: buyerLink,
       meta: { orderId: id },
     });
   } else if (target === "shipped") {
@@ -326,7 +345,7 @@ export async function updateOrderStatus(req, res) {
       type: "order_shipped",
       title: "Your order has shipped",
       message: `The seller marked "${title}" as shipped. Mark it as delivered once you receive it.`,
-      link: `/dashboard/user/orders/${id}`,
+      link: buyerLink,
       meta: { orderId: id },
     });
   } else if (target === "delivered") {
@@ -343,7 +362,7 @@ export async function updateOrderStatus(req, res) {
         type: "order_delivered",
         title: "Order delivered",
         message: `The seller marked "${title}" as delivered. You can now leave a review.`,
-        link: `/dashboard/user/orders/${id}`,
+        link: buyerLink,
         meta: { orderId: id },
       });
       if (!isSeller) {
@@ -424,7 +443,7 @@ export async function adminRefundOrder(req, res) {
     type: "order_refunded",
     title: "Order refunded",
     message: `Your order for "${order.snapshot?.title || "your purchase"}" was refunded by an administrator.`,
-    link: `/dashboard/user/orders/${id}`,
+    link: await buyerOrderLink(order.buyerId, id),
     meta: { orderId: id, refundId: refundInfo.refundId || null },
   });
   await notify(order.sellerId, {

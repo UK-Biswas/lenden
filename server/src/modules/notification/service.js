@@ -1,5 +1,25 @@
 import { ObjectId } from "mongodb";
+import { getDB } from "../../config/db.js";
 import { insertNotification } from "./model.js";
+
+/**
+ * Returns the order detail route for the buyer's dashboard role. Sellers can
+ * buy from other sellers, and their purchase pages live under the seller
+ * dashboard instead of the buyer-only dashboard.
+ */
+export async function buyerOrderLink(userId, orderId) {
+  try {
+    if (!userId || !orderId) return "";
+    const user = await getDB()
+      .collection("users")
+      .findOne({ _id: new ObjectId(String(userId)) }, { projection: { role: 1 } });
+    if (user?.role === "seller") return `/dashboard/seller/purchases/${orderId}`;
+    if (user?.role === "admin") return "/dashboard/admin/orders";
+  } catch {
+    // Fall back to the buyer route if the role lookup fails.
+  }
+  return `/dashboard/user/orders/${orderId}`;
+}
 
 /**
  * Creates an in-app notification for a user. Notification failures are logged

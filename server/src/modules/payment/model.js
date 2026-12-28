@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { ObjectId } from "mongodb";
 import { getDB } from "../../config/db.js";
 import { parsePage } from "../../utils/helpers.js";
@@ -33,6 +34,42 @@ export function markPaymentRefunded(orderId) {
     { orderId: new ObjectId(orderId), status: "paid" },
     { $set: { status: "refunded", updatedAt: new Date() } }
   );
+}
+
+/**
+ * Ensures a delivered Cash on Delivery order has a single paid ledger entry
+ * with a unique transaction ID. Idempotent so repeated/raced transitions do
+ * not create duplicate transactions.
+ */
+export async function recordCodPayment(orderId, amount) {
+  const orderOid = new ObjectId(orderId);
+  const existingPaid = await paymentCollection().findOne({
+    orderId: orderOid,
+    status: "paid",
+  });
+  if (existingPaid) return existingPaid;
+
+  const now = new Date();
+  const doc = {
+    _id: new ObjectId(),
+    orderId: orderOid,
+    transactionId: `COD-${Date.now()}-${crypto.randomBytes(5).toString("hex").toUpperCase()}`,
+    amount: Number(amount),
+    method: "cod",
+    status: "paid",
+    gatewayResponse: { note: "Cash on Delivery payment collected on delivery" },
+    createdAt: now,
+    updatedAt: now,
+  };
+  try {
+    await paymentCollection().insertOne(doc);
+    return doc;
+  } catch (error) {
+    if (error?.code === 11000) {
+      return paymentCollection().findOne({ orderId: orderOid, status: "paid" });
+    }
+    throw error;
+  }
 }
 
 function paymentJoinPipeline(match = {}) {

@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 import { getDB } from "../../config/db.js";
 import { parsePage } from "../../utils/helpers.js";
+import { sellerVisibilityStages } from "../listing/model.js";
 
 export function reviewCollection() {
   return getDB().collection("reviews");
@@ -52,9 +53,20 @@ export async function listUserReviews(reviewerId) {
 }
 
 export async function listSellerReviews(sellerId, limit = 20) {
+  const sellerOid = new ObjectId(sellerId);
+  const visibleSeller = await getDB().collection("users").findOne(
+    {
+      _id: sellerOid,
+      role: "seller",
+      sellerStatus: "approved",
+      isBanned: { $ne: true },
+    },
+    { projection: { _id: 1 } }
+  );
+  if (!visibleSeller) return null;
   return reviewCollection()
     .aggregate([
-      { $match: { sellerId: new ObjectId(sellerId) } },
+      { $match: { sellerId: sellerOid } },
       { $sort: { createdAt: -1 } },
       { $limit: limit },
       ...reviewJoinStages(),
@@ -66,6 +78,7 @@ export async function listPublicReviews(limit = 6) {
   return reviewCollection()
     .aggregate([
       { $match: { rating: { $gte: 4 }, comment: { $ne: "" } } },
+      ...sellerVisibilityStages(),
       { $sort: { createdAt: -1 } },
       { $limit: limit },
       ...reviewJoinStages(),

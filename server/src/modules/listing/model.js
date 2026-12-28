@@ -234,8 +234,10 @@ export async function countOrdersForListing(listingId) {
 export async function countActiveOrdersForListing(listingId) {
   return getDB().collection("orders").countDocuments({
     listingId: new ObjectId(listingId),
-    status: { $in: ["confirmed", "shipped", "delivered"] },
-    paymentStatus: "paid",
+    $or: [
+      { status: { $in: ["confirmed", "shipped", "delivered"] } },
+      { paymentStatus: "paid", status: { $nin: ["cancelled", "refunded"] } },
+    ],
   });
 }
 

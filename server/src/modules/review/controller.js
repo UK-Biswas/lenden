@@ -58,6 +58,7 @@ export async function sellerReviews(req, res) {
   const { sellerId } = req.params;
   if (!isValidId(sellerId)) throw httpError(400, "Invalid seller ID");
   const items = await listSellerReviews(sellerId);
+  if (!items) throw httpError(404, "Seller not found");
   const rating =
     items.length > 0 ? items.reduce((sum, r) => sum + r.rating, 0) / items.length : 0;
   res.json({ items, rating, count: items.length });

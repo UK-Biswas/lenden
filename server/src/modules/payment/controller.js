@@ -13,7 +13,7 @@ import {
 import { getOrderRaw, hasPaidOrderForListing, orderCollection } from "../order/model.js";
 import { listingCollection } from "../listing/model.js";
 import { getDB } from "../../config/db.js";
-import { notify } from "../notification/service.js";
+import { buyerOrderLink, notify } from "../notification/service.js";
 import { httpError, isValidId } from "../../utils/helpers.js";
 import { getClientBaseUrl, getStripe, getStripeCurrency } from "../../utils/stripe.js";
 import { activatePremiumFromSession } from "../subscription/controller.js";
@@ -59,12 +59,26 @@ export async function fulfillOrderPayment(session) {
       status: { $nin: ["cancelled", "refunded"] },
     },
     {
-      $set: { paymentStatus: "paid", paymentMethod: "stripe", updatedAt: now },
+      $set: {
+        paymentStatus: "paid",
+        paymentMethod: "stripe",
+        status: "confirmed",
+        updatedAt: now,
+      },
       $push: {
         timeline: {
-          status: "pending",
-          note: "Payment verified. Awaiting seller confirmation.",
-          at: now,
+          $each: [
+            {
+              status: "paid",
+              note: "Payment verified securely by the server.",
+              at: now,
+            },
+            {
+              status: "confirmed",
+              note: "Order automatically confirmed after payment. The seller will prepare it for shipment.",
+              at: now,
+            },
+          ],
         },
       },
     }
@@ -74,23 +88,29 @@ export async function fulfillOrderPayment(session) {
   const gatewayResponse = sanitizeSession(session);
   const pending = await getPendingPayment(orderId);
   try {
-    if (pending && pending.status !== "paid") {
-      await paymentCollection().updateOne(
-        { _id: pending._id, status: "pending" },
-        { $set: { status: "paid", transactionId, gatewayResponse, updatedAt: now } }
-      );
-    } else if (!existingPaidPayment) {
-      await createPayment({
-        _id: new ObjectId(),
-        orderId: new ObjectId(orderId),
-        transactionId,
-        amount: order.amount,
-        method: "stripe",
-        status: "paid",
-        gatewayResponse,
-        createdAt: now,
-        updatedAt: now,
-      });
+    const alreadyRecorded = await paymentCollection().findOne({
+      orderId: new ObjectId(orderId),
+      status: "paid",
+    });
+    if (!alreadyRecorded) {
+      if (pending && pending.status !== "paid") {
+        await paymentCollection().updateOne(
+          { _id: pending._id, status: "pending" },
+          { $set: { status: "paid", transactionId, gatewayResponse, updatedAt: now } }
+        );
+      } else if (!existingPaidPayment) {
+        await createPayment({
+          _id: new ObjectId(),
+          orderId: new ObjectId(orderId),
+          transactionId,
+          amount: order.amount,
+          method: "stripe",
+          status: "paid",
+          gatewayResponse,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
     }
   } catch (error) {
     if (error?.code !== 11000) throw error;
@@ -103,17 +123,18 @@ export async function fulfillOrderPayment(session) {
 
   if (updatedOrder) {
     const title = order.snapshot?.title || "your order";
+    const buyerLink = await buyerOrderLink(order.buyerId, orderId);
     await notify(order.buyerId, {
       type: "payment_success",
       title: "Payment successful",
-      message: `Your payment for "${title}" was confirmed. The seller will confirm and prepare your order for shipping.`,
-      link: `/dashboard/user/orders/${orderId}`,
+      message: `Your payment for "${title}" was confirmed. Your order is now confirmed and the seller will prepare it for shipment.`,
+      link: buyerLink,
       meta: { orderId, transactionId },
     });
     await notify(order.sellerId, {
       type: "order_paid",
-      title: "Order paid",
-      message: `Payment for "${title}" was confirmed. Please confirm the order and prepare it for shipment.`,
+      title: "Order paid and confirmed",
+      message: `Payment for "${title}" was confirmed and the order is confirmed. Please prepare it for shipment.`,
       link: "/dashboard/seller/sales",
       meta: { orderId, transactionId },
     });
@@ -228,7 +249,7 @@ export async function createCheckoutSession(req, res) {
         price_data: {
           currency,
           product_data: {
-            name: `Lenden order: ${order.snapshot?.title || "Pre-owned item"}`,
+            name: `Bechedaw order: ${order.snapshot?.title || "Pre-owned item"}`,
             description: `Order ${orderId}`,
           },
           unit_amount: Math.round(amount * 100),

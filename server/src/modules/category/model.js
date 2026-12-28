@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 import { getDB } from "../../config/db.js";
+import { sellerVisibilityStages } from "../listing/model.js";
 
 export function categoryCollection() {
   return getDB().collection("categories");
@@ -26,6 +27,7 @@ export function listCategories(onlyActive = true) {
                 isActive: { $ne: false },
               },
             },
+            ...sellerVisibilityStages(),
             { $count: "count" },
           ],
           as: "listingStats",

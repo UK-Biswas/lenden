@@ -34,6 +34,7 @@ export async function getAdminStats() {
                 isActive: { $ne: false },
               },
             },
+            ...sellerVisibilityStages(),
             { $count: "count" },
           ],
           byStatus: [{ $group: { _id: "$status", count: { $sum: 1 } } }],
@@ -227,6 +228,7 @@ export async function getSellerStats(sellerId) {
                 isActive: { $ne: false },
               },
             },
+            ...sellerVisibilityStages(),
             { $count: "count" },
           ],
           byStatus: [{ $group: { _id: "$status", count: { $sum: 1 }, views: { $sum: "$views" } } }],
@@ -377,7 +379,10 @@ export async function getPublicStats() {
     db.collection("categories").countDocuments({ isActive: true }),
     db
       .collection("reviews")
-      .aggregate([{ $group: { _id: null, count: { $sum: 1 }, avg: { $avg: "$rating" } } }])
+      .aggregate([
+        ...sellerVisibilityStages(),
+        { $group: { _id: null, count: { $sum: 1 }, avg: { $avg: "$rating" } } },
+      ])
       .toArray(),
     db.collection("orders").countDocuments({ status: "delivered" }),
   ]);

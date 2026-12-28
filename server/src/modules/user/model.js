@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 import { getDB } from "../../config/db.js";
 import { escapeRegex, parsePage } from "../../utils/helpers.js";
+import { sellerVisibilityStages } from "../listing/model.js";
 
 export function userCollection() {
   return getDB().collection("users");
@@ -22,11 +23,20 @@ export function updateUserById(id, updates) {
 
 export async function toggleWishlist(userId, listingId) {
   const listingOid = new ObjectId(listingId);
-  const listing = await getDB().collection("listings").findOne({
-    _id: listingOid,
-    status: { $in: ["approved", "active"] },
-    isActive: { $ne: false },
-  });
+  const [listing] = await getDB()
+    .collection("listings")
+    .aggregate([
+      {
+        $match: {
+          _id: listingOid,
+          status: { $in: ["approved", "active"] },
+          isActive: { $ne: false },
+        },
+      },
+      ...sellerVisibilityStages(),
+      { $project: { _id: 1 } },
+    ])
+    .toArray();
   if (!listing) return null;
   const user = await userCollection().findOne({ _id: new ObjectId(userId) });
   const wishlist = (user.wishlist || []).map(String);

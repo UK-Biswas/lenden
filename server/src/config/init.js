@@ -106,7 +106,10 @@ export async function initializeDatabase(db) {
     db.collection("orders").createIndex({ sellerId: 1, createdAt: -1 }),
     db.collection("orders").createIndex({ listingId: 1, paymentStatus: 1 }),
     db.collection("payments").createIndex({ transactionId: 1 }, { unique: true }),
-    db.collection("payments").createIndex({ orderId: 1 }),
+    db.collection("payments").createIndex(
+      { orderId: 1 },
+      { unique: true, partialFilterExpression: { status: "paid" }, name: "one_paid_payment_per_order" }
+    ),
     db.collection("reviews").createIndex({ orderId: 1 }, { unique: true }),
     db.collection("reviews").createIndex({ sellerId: 1, createdAt: -1 }),
     db.collection("sellerApplications").createIndex({ userId: 1, createdAt: -1 }),
@@ -127,7 +130,7 @@ export async function initializeDatabase(db) {
 
   const adminEmail = process.env.ADMIN_EMAIL || "admin@lenden.com";
   await ensureSeedUser(db, {
-    name: "Lenden Admin",
+    name: "Bechedaw Admin",
     email: adminEmail,
     password: process.env.ADMIN_PASSWORD || "Admin@123",
     role: "admin",
@@ -137,7 +140,7 @@ export async function initializeDatabase(db) {
   });
 
   await ensureSeedUser(db, {
-    name: "Lenden Buyer",
+    name: "Bechedaw Buyer",
     email: "buyer@lenden.com",
     password: process.env.BUYER_PASSWORD || "Buyer@123",
     role: "user",
@@ -147,14 +150,14 @@ export async function initializeDatabase(db) {
   });
 
   await ensureSeedUser(db, {
-    name: "Lenden Seller",
+    name: "Bechedaw Seller",
     email: "seller@lenden.com",
     password: process.env.SELLER_PASSWORD || "Seller@123",
     role: "seller",
     sellerStatus: "approved",
     phone: "+8801900000000",
     address: "Gulshan, Dhaka",
-    businessName: "Lenden Verified Store",
+    businessName: "Bechedaw Verified Store",
     businessDescription: "Trusted community seller offering quality pre-owned electronics and home essentials.",
   });
 }
