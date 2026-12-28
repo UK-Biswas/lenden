@@ -124,7 +124,7 @@ export async function activatePremiumFromSession(session) {
       Number.isFinite(requestedDays) && requestedDays >= 1 && requestedDays <= 366
         ? requestedDays
         : plan?.durationDays || PREMIUM_DURATION_DAYS;
-    const planName = String(metadata.planName || plan?.name || "Lenden Seller Premium").slice(0, 80);
+    const planName = String(metadata.planName || plan?.name || "Bechedaw Seller Premium").slice(0, 80);
     const requestedPrice = Number(metadata.priceBdt);
     const priceBdt =
       Number.isFinite(requestedPrice) && requestedPrice > 0

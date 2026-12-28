@@ -322,7 +322,7 @@ export async function adminModerateListing(req, res) {
       title: status === "approved" ? "Listing approved" : "Listing rejected",
       message:
         status === "approved"
-          ? `Your listing "${existing.title}" is now live on Lenden.com.`
+          ? `Your listing "${existing.title}" is now live on Bechedaw.com.`
           : `Your listing "${existing.title}" was rejected by an administrator. Update it and resubmit for review.`,
       link: "/dashboard/seller/listings",
       meta: { listingId: id },

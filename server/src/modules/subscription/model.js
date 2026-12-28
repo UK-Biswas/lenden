@@ -8,7 +8,7 @@ export const FREE_LISTING_LIMIT = 5;
 export const PREMIUM_DURATION_DAYS = 30;
 export const DEFAULT_PREMIUM_PRICE_BDT = 500;
 export const DEFAULT_PREMIUM_PLAN_ID = "seller_premium";
-export const DEFAULT_PREMIUM_PLAN_NAME = "Lenden Seller Premium";
+export const DEFAULT_PREMIUM_PLAN_NAME = "Bechedaw Seller Premium";
 export const DEFAULT_PREMIUM_PLAN_DESCRIPTION =
   "Unlock unlimited active listings and grow your store without the 5-listing Free plan limit.";
 // Listings that occupy a free listing slot. Pending listings reserve a slot once

@@ -44,7 +44,7 @@ app.post(
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/", (req, res) => {
-  res.json({ name: "Lenden.com API", status: "ok", database: process.env.DB_NAME || "lenden" });
+  res.json({ name: "Bechedaw.com API", status: "ok", database: process.env.DB_NAME || "lenden" });
 });
 
 app.use(databaseMiddleware);

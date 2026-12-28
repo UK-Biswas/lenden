@@ -331,7 +331,7 @@ const SOLD_STORIES = [
   {
     key: "ipad-air-5",
     title: "iPad Air 5 (64GB, Wi-Fi)",
-    description: "Sold through Lenden with secure Stripe checkout and tracked delivery across Dhaka.",
+    description: "Sold through Bechedaw with secure Stripe checkout and tracked delivery across Dhaka.",
     category: "Electronics",
     sellerEmail: "technest@lenden.com",
     condition: "like-new",
@@ -341,7 +341,7 @@ const SOLD_STORIES = [
     buyerEmail: "ayesha.buyer@lenden.com",
     rating: 5,
     comment:
-      "The iPad arrived exactly as described and the seller answered every question quickly. Paying through Lenden checkout felt safe from start to finish.",
+      "The iPad arrived exactly as described and the seller answered every question quickly. Paying through Bechedaw checkout felt safe from start to finish.",
     daysAgo: 9,
     views: 412,
   },
@@ -392,7 +392,7 @@ const SOLD_STORIES = [
     buyerEmail: "farhan.buyer@lenden.com",
     rating: 5,
     comment:
-      "Books were neatly packed and looked almost new. Lenden's review prompt came only after delivery, which makes the feedback here feel genuinely useful.",
+      "Books were neatly packed and looked almost new. Bechedaw's review prompt came only after delivery, which makes the feedback here feel genuinely useful.",
     daysAgo: 18,
     views: 154,
   },

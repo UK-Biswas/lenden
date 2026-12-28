@@ -8,7 +8,7 @@ if (process.env.NODE_ENV !== "production") {
   connectDB()
     .then(() => {
       app.listen(PORT, () => {
-        console.log(`Lenden API running on port ${PORT}`);
+        console.log(`Bechedaw API running on port ${PORT}`);
       });
     })
     .catch((error) => {
