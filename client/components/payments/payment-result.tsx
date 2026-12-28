@@ -14,6 +14,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
+import { ordersPathForRole } from "@/lib/roles";
 import { formatBDT } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,6 +24,8 @@ type VerifyState = "verifying" | "paid" | "pending" | "error";
 
 export function PaymentSuccess() {
   const searchParams = useSearchParams();
+  const { data: session } = authClient.useSession();
+  const ordersPath = ordersPathForRole((session?.user as { role?: string } | undefined)?.role);
   const orderId = searchParams.get("orderId") || "";
   const sessionId = searchParams.get("session_id") || "";
 
@@ -93,7 +97,7 @@ export function PaymentSuccess() {
             </div>
             <h1 className="mt-5 text-2xl font-bold tracking-tight text-primary">Payment successful</h1>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Your payment has been verified by the Lenden server. Your order is now paid and waiting for the seller to confirm it and arrange delivery.
+              Your payment has been verified by the Bechedaw server. Your order is now paid and confirmed, and the seller will prepare it for delivery.
             </p>
             <div className="mx-auto mt-6 max-w-sm rounded-xl border border-border bg-surface p-4 text-left text-sm">
               <div className="flex items-center justify-between gap-2">
@@ -108,7 +112,7 @@ export function PaymentSuccess() {
               </div>
             </div>
             <div className="mt-7 flex flex-col justify-center gap-2 sm:flex-row">
-              <Link href="/dashboard/user/orders">
+              <Link href={ordersPath}>
                 <Button variant="secondary">
                   View My Orders <ArrowRight />
                 </Button>
@@ -134,7 +138,7 @@ export function PaymentSuccess() {
               <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
                 <RefreshCw /> Check Again
               </Button>
-              <Link href="/dashboard/user/orders">
+              <Link href={ordersPath}>
                 <Button variant="outline">Go to My Orders</Button>
               </Link>
             </div>
@@ -152,7 +156,7 @@ export function PaymentSuccess() {
               <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
                 <RefreshCw /> Try Again
               </Button>
-              <Link href={orderId ? `/checkout/${orderId}` : "/dashboard/user/orders"}>
+              <Link href={orderId ? `/checkout/${orderId}` : ordersPath}>
                 <Button variant="outline">Back to Order</Button>
               </Link>
             </div>
@@ -168,6 +172,8 @@ export function PaymentSuccess() {
 
 export function PaymentCancel() {
   const searchParams = useSearchParams();
+  const { data: session } = authClient.useSession();
+  const ordersPath = ordersPathForRole((session?.user as { role?: string } | undefined)?.role);
   const orderId = searchParams.get("orderId") || "";
 
   return (
@@ -189,7 +195,7 @@ export function PaymentCancel() {
               </Button>
             </Link>
           ) : null}
-          <Link href="/dashboard/user/orders">
+          <Link href={ordersPath}>
             <Button variant="outline">View My Orders</Button>
           </Link>
         </div>

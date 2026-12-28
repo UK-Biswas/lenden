@@ -147,10 +147,10 @@ export default function OrderDetailView({
 
   async function downloadReceipt() {
     if (!order || order.paymentStatus !== "paid") return;
-    const sellerName = order.seller?.businessName || order.seller?.name || "Lenden Seller";
+    const sellerName = order.seller?.businessName || order.seller?.name || "Bechedaw Seller";
     const buyerName = order.buyer?.name || "Buyer";
     const lines = [
-      "LENDEN.COM - PAYMENT RECEIPT",
+      "BECHEDAW.COM - PAYMENT RECEIPT",
       "========================================",
       `Receipt generated: ${new Date().toLocaleString("en-GB")}`,
       `Order ID: ${order._id}`,
@@ -173,13 +173,13 @@ export default function OrderDetailView({
       `Shipping address: ${order.shippingAddress}`,
       `Mobile number: ${order.shippingPhone || order.buyer?.phone || "Not provided"}`,
       "========================================",
-      "This is a computer-generated receipt from Lenden.com.",
+      "This is a computer-generated receipt from Bechedaw.com.",
     ].filter((line): line is string => line !== null);
     const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `lenden-receipt-${order._id.slice(-8)}.txt`;
+    link.download = `bechedaw-receipt-${order._id.slice(-8)}.txt`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -336,7 +336,7 @@ export default function OrderDetailView({
               )}
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-primary">
-                  {order.seller?.businessName || order.seller?.name || "Lenden Seller"}
+                  {order.seller?.businessName || order.seller?.name || "Bechedaw Seller"}
                 </p>
                 {order.seller?.businessName && order.seller?.name && (
                   <p className="truncate text-xs text-muted">{order.seller.name}</p>
@@ -409,10 +409,10 @@ export default function OrderDetailView({
                     ? "Cash on Delivery selected. Pay in cash when your order is delivered. Waiting for the seller to confirm your order."
                     : "Complete payment to submit your order to the seller for confirmation.")}
                 {order.status === "pending" && order.paymentStatus === "paid" &&
-                  "Payment verified. Waiting for the seller to confirm your order."}
+                  "Payment verified. The seller is preparing your order for shipment."}
                 {isFailedPending &&
                   "Payment was not completed. You can retry online payment while this order is still pending."}
-                {order.status === "confirmed" && "Seller confirmed your order. They will ship your item shortly."}
+                {order.status === "confirmed" && "Your order is confirmed. The seller will ship your item shortly."}
                 {order.status === "shipped" && "Your item is on the way. Mark it as delivered once you receive it."}
                 {order.status === "delivered" && "Delivered. You can leave one verified review for this order."}
                 {order.status === "cancelled" && "This order was cancelled."}

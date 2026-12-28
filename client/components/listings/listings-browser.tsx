@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Filter, Search, SlidersHorizontal, X } from "lucide-react";
 import { apiFetch, buildQuery } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
+import { ordersPathForRole } from "@/lib/roles";
 import type { Category, Listing } from "@/lib/types";
 import { ListingCard, ListingGridSkeleton } from "@/components/listing-card";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -61,6 +63,8 @@ export default function ListingsBrowser({ lockedCategoryId }: { lockedCategoryId
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { data: session } = authClient.useSession();
+  const ordersPath = ordersPathForRole((session?.user as { role?: string } | undefined)?.role);
   const paramsKey = searchParams.toString();
 
   const parsed = useMemo(() => parseSearchParams(paramsKey), [paramsKey]);
@@ -336,10 +340,10 @@ export default function ListingsBrowser({ lockedCategoryId }: { lockedCategoryId
           <Card className="mt-4 hidden p-4 lg:block">
             <h3 className="text-sm font-semibold text-primary">Buying safely</h3>
             <p className="mt-2 text-xs leading-5 text-muted">
-              Always pay through Lenden checkout. Payments are verified on our server and orders can
+              Always pay through Bechedaw checkout. Payments are verified on our server and orders can
               be tracked from your dashboard.
             </p>
-            <Link href="/dashboard/user/orders" className="mt-3 inline-block text-xs font-semibold text-secondary hover:underline">
+            <Link href={ordersPath} className="mt-3 inline-block text-xs font-semibold text-secondary hover:underline">
               Go to my purchases →
             </Link>
           </Card>

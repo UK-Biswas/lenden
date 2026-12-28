@@ -29,16 +29,16 @@ export default function Footer() {
         <div>
           <Logo light />
           <p className="mt-4 max-w-xs text-sm leading-6 text-white/65">
-            Lenden.com is a trusted community marketplace to buy and sell pre-owned goods with verified sellers, moderated listings and secure payments.
+            Bechedaw.com is a trusted community marketplace to buy and sell pre-owned goods with verified sellers, moderated listings and secure payments.
           </p>
           <div className="mt-5 flex items-center gap-2">
-            <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="Lenden on X" className="grid size-9 place-items-center rounded-xl bg-white/10 text-white transition hover:bg-secondary">
+            <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="Bechedaw on X" className="grid size-9 place-items-center rounded-xl bg-white/10 text-white transition hover:bg-secondary">
               <XIcon />
             </a>
-            <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Lenden on Facebook" className="grid size-9 place-items-center rounded-xl bg-white/10 text-white transition hover:bg-secondary">
+            <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Bechedaw on Facebook" className="grid size-9 place-items-center rounded-xl bg-white/10 text-white transition hover:bg-secondary">
               <FacebookIcon />
             </a>
-            <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Lenden on Instagram" className="grid size-9 place-items-center rounded-xl bg-white/10 text-white transition hover:bg-secondary">
+            <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Bechedaw on Instagram" className="grid size-9 place-items-center rounded-xl bg-white/10 text-white transition hover:bg-secondary">
               <InstagramIcon />
             </a>
           </div>
@@ -51,7 +51,7 @@ export default function Footer() {
             <li><Link className="transition hover:text-accent" href="/listings">Browse Listings</Link></li>
             <li><Link className="transition hover:text-accent" href="/categories">Categories</Link></li>
             <li><Link className="transition hover:text-accent" href="/become-seller">Become a Seller</Link></li>
-            <li><Link className="transition hover:text-accent" href="/dashboard/user">My Dashboard</Link></li>
+            <li><Link className="transition hover:text-accent" href="/dashboard">My Dashboard</Link></li>
           </ul>
         </div>
 
@@ -76,7 +76,7 @@ export default function Footer() {
       </div>
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-white/50 sm:flex-row">
-          <p>© {new Date().getFullYear()} Lenden.com. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Bechedaw.com. All rights reserved.</p>
           <p>Buy Smart. Sell Better.</p>
         </div>
       </div>

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { clearAuthToken } from "@/lib/api";
+import { dashboardForRole, ordersPathForRole, profilePathForRole } from "@/lib/roles";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -48,12 +49,9 @@ export default function Navbar() {
   const [query, setQuery] = useState("");
 
   const role = user?.role || "user";
-  const dashboardPath =
-    role === "admin" ? "/dashboard/admin" : role === "seller" ? "/dashboard/seller" : "/dashboard/user";
-  const ordersPath =
-    role === "seller" ? "/dashboard/seller/purchases" : role === "admin" ? "/dashboard/admin/orders" : "/dashboard/user/orders";
-  const profilePath =
-    role === "seller" ? "/dashboard/seller/profile" : role === "admin" ? "/dashboard/admin/profile" : "/dashboard/user/profile";
+  const dashboardPath = dashboardForRole(role);
+  const ordersPath = ordersPathForRole(role);
+  const profilePath = profilePathForRole(role);
   const avatar = user?.profileImage || user?.image;
 
   function submitSearch(event: React.FormEvent) {

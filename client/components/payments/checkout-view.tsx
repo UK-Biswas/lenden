@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
+import { ordersPathForRole } from "@/lib/roles";
 import { CONDITION_LABELS, formatBDT, formatDate, statusTone, titleCase } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -37,6 +39,8 @@ function isValidPhone(value: string) {
 
 export default function CheckoutView({ orderId }: { orderId: string }) {
   const router = useRouter();
+  const { data: session } = authClient.useSession();
+  const ordersPath = ordersPathForRole((session?.user as { role?: string } | undefined)?.role);
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -109,7 +113,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
       );
       toast.success(res.message || "Cash on Delivery order placed");
       if (res.order?.paymentMethod === "cod" && res.order.paymentStatus === "unpaid") {
-        router.push("/dashboard/user/orders");
+        router.push(ordersPath);
         return;
       }
       setRefreshKey((k) => k + 1);
@@ -182,7 +186,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
       <div className="container-page py-16">
         <ErrorState message={error || "Order not found"} onRetry={() => setRefreshKey((k) => k + 1)} />
         <div className="mt-5 text-center">
-          <Link href="/dashboard/user/orders">
+          <Link href={ordersPath}>
             <Button variant="outline">Back to My Orders</Button>
           </Link>
         </div>
@@ -270,7 +274,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                   <span className="text-xl font-bold text-primary">{formatBDT(order.amount)}</span>
                 </div>
                 <p className="mt-1 text-[11px] text-muted">
-                  The payable amount is read from this order on the server. Lenden does not accept
+                  The payable amount is read from this order on the server. Bechedaw does not accept
                   payment for cancelled, refunded or already paid orders.
                 </p>
               </div>
@@ -300,7 +304,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
             <div className="mt-5 border-t border-border pt-4 text-sm">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted">Seller</p>
               <p className="mt-1.5 font-semibold text-primary">
-                {order.seller?.businessName || order.seller?.name || "Lenden Seller"}
+                {order.seller?.businessName || order.seller?.name || "Bechedaw Seller"}
               </p>
               {order.seller?.email && <p className="text-xs text-muted">{order.seller.email}</p>}
             </div>
@@ -337,13 +341,13 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                 <div>
                   <p className="text-sm font-semibold">Payment confirmed</p>
                   <p className="mt-1 text-xs leading-5 text-emerald-700">
-                    Your payment was verified by the server. Your order is paid and waiting for the
-                    seller to confirm it.
+                    Your payment was verified by the server. Your order is paid and confirmed; the
+                    seller will prepare it for shipment.
                   </p>
                 </div>
               </div>
               <div className="mt-4 space-y-2">
-                <Link href="/dashboard/user/orders" className="block">
+                <Link href={ordersPath} className="block">
                   <Button variant="secondary" className="w-full">View My Orders</Button>
                 </Link>
               </div>
@@ -363,7 +367,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                 </div>
               </div>
               <div className="mt-4 space-y-2">
-                <Link href="/dashboard/user/orders" className="block">
+                <Link href={ordersPath} className="block">
                   <Button variant="secondary" className="w-full">View My Orders</Button>
                 </Link>
               </div>
@@ -386,7 +390,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                 </div>
               </div>
               <div className="mt-4 space-y-2">
-                <Link href="/dashboard/user/orders" className="block">
+                <Link href={ordersPath} className="block">
                   <Button variant="secondary" className="w-full">View My Orders</Button>
                 </Link>
                 {order.status === "pending" && (
@@ -491,7 +495,7 @@ export default function CheckoutView({ orderId }: { orderId: string }) {
                   </p>
                 </div>
               </div>
-              <Link href="/dashboard/user/orders" className="mt-4 block">
+              <Link href={ordersPath} className="mt-4 block">
                 <Button variant="secondary" className="w-full">View My Orders</Button>
               </Link>
             </div>
